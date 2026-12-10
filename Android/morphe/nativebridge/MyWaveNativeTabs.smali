@@ -165,11 +165,17 @@
 
 .method public static isWaveClick(Lp/tdq0;)Z
     .locals 1
+    if-eqz p0, :no
     iget-object v0, p0, Lp/tdq0;->a:Lp/beq0;
+    if-eqz v0, :no
     iget-object v0, v0, Lp/beq0;->c:Lp/djo1;
+    if-eqz v0, :no
     iget-object v0, v0, Lp/djo1;->a:Ljava/lang/String;
     invoke-static {v0}, Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveNativeTabs;->isWave(Ljava/lang/String;)Z
     move-result v0
+    return v0
+    :no
+    const/4 v0, 0x0
     return v0
 .end method
 

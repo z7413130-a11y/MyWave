@@ -1,4 +1,4 @@
-name: MyWave Android - Native navigation
+name: MyWave Android - Desktop port
 on:
   workflow_dispatch:
   push:
@@ -6,6 +6,7 @@ on:
       - 'Android/core/**'
       - 'Android/mobile/**'
       - 'Android/morphe/**'
+      - 'Android/desktop-093/**'
       - 'Android/tests/**'
       - '.github/workflows/android-morphe.yml'
 permissions:
@@ -35,6 +36,11 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
       - name: Test MyWave core
         run: node --test Android/tests/*.test.mjs
+      - name: Install pinned mobile React runtime
+        working-directory: Android/morphe
+        run: npm ci --ignore-scripts --no-audit --no-fund
+      - name: Test original desktop source and queue wire adapter
+        run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
       - name: Test upstream and compile Morphe bundle
@@ -58,12 +64,14 @@ jobs:
                   assert b'mywave_navigation' not in dex and b'mywave.xml' not in dex, 'Obsolete MyWave resource patch'
                   native = z.read('extensions/settings.dex')
                   assert native.startswith(b'dex\n'), 'Invalid native bridge DEX'
-                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave', b'resolveLabel']:
+                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave', b'resolveLabel', b'mywave_seed']:
                       assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
                   extension = z.read('extensions/spotify.mpe')
-                  assert b'MyWavePort;' in extension, 'Missing MyWave content bridge'
+                  assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
+                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'myWaveIdentity', b'mywave_seed']:
+                      assert symbol in extension, f'Missing {symbol!r} in the Spotify extension'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: native tabs, route, Fragment, content bridge and stock label resolver verified')
+                  print(f'{f.name}: Desktop Port, queue bridge and native navigation verified')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -74,22 +82,27 @@ jobs:
           root=Path('upstream')
           files=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0'))-{''}
           pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
-          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java'])
+          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java'])
           files.update(str(f.relative_to(root)) for f in (root/'patches/src/main/smali').glob('MyWave*.smali'))
           files.add('patches/src/main/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatch.kt')
           files.add('patches/src/test/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatchTest.kt')
+          overlay = subprocess.check_output(['git', 'ls-files', '-z', '--', 'LICENSE', 'Android/desktop-093', 'Android/morphe', '.github/workflows/android-morphe.yml']).decode().split('\0')
           with ZipFile('morphe-mywave-source.zip','w',ZIP_DEFLATED) as z:
               for name in sorted(files):
                   p=root/name
                   if p.is_file(): z.write(p,name)
+              for name in filter(None, overlay):
+                  z.write(name, f'mywave-overlay/{name}')
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.6.1
+          name: MyWave-Android-Morphe-0.7.0
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/LICENSE
             upstream/NOTICE
             upstream/THIRD_PARTY_NOTICES.md
+            Android/morphe/node_modules/react/LICENSE
+            Android/morphe/node_modules/react-dom/LICENSE
             morphe-mywave-source.zip
           if-no-files-found: error

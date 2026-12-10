@@ -70,7 +70,7 @@
     invoke-static {v0}, Lapp/spicetify/extension/spotify/extensions/MyWavePort;->createPage(Landroid/content/Context;)Lapp/spicetify/extension/spotify/extensions/MyWavePort$MountedPage;
     move-result-object v0
     iput-object v0, p0, Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveFragment;->mounted:Lapp/spicetify/extension/spotify/extensions/MyWavePort$MountedPage;
-    invoke-virtual {v0}, Lapp/spicetify/extension/spotify/extensions/MyWavePort$MountedPage;->view()Landroid/webkit/WebView;
+    invoke-virtual {v0}, Lapp/spicetify/extension/spotify/extensions/MyWavePort$MountedPage;->view()Landroid/view/View;
     move-result-object v0
     return-object v0
 .end method

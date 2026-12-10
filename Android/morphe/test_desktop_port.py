@@ -1,0 +1,26 @@
+"""Local static/executable checks; never claim an Android or network test."""
+from pathlib import Path
+import subprocess,sys,tempfile,hashlib,shutil
+from build_desktop import build
+from patch_menus import patch
+here=Path(__file__).resolve().parent
+up=Path(sys.argv[1]).resolve(); pkg=up/'extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions'
+s=(here.parent/'desktop-093/extension.js').read_text();g=build();a=s.index('(function mwBoot070(){');b=s.index('\n})();',s.index('function init(){if(!window.Spicetify?.Player?.addEventListener)',a))+len('\n})();')
+assert s[a:b] in g, 'Desktop ranking or queue logic changed'
+a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
+for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','mwSpotifyPreferences726','mwMiniDraft090']:
+    assert name in g,name
+assert '0.7.0 / 0.9.3 AI Beta' in g
+assert "className:'mw-bass-option'" not in g
+with tempfile.TemporaryDirectory() as td:
+    td=Path(td); (td/'desktop.js').write_text(g)
+    subprocess.run(['node','--check',str(td/'desktop.js')],check=True)
+    subprocess.run(['node','--check',str(here/'android-adapter.js')],check=True)
+    menu=td/'ExtensionMenus.java';shutil.copy(pkg/'ExtensionMenus.java',menu);patch(menu);assert menu.read_text().count('MyWavePort.openSeed(')==2
+    for n in ['Wire.java']:
+        shutil.copy(pkg/n,td/n)
+    shutil.copy(here/'MyWaveQueue.java',td/'MyWaveQueue.java')
+    shutil.copy(here/'MyWaveQueueTest.java',td/'MyWaveQueueTest.java')
+    subprocess.run(['javac','-d',str(td),*[str(f) for f in td.glob('*.java') if f.name!='ExtensionMenus.java']],check=True)
+    subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveQueueTest'],check=True)
+print('PASS: unchanged desktop engine and AI bytes, original React components, JS syntax, upstream menu anchors, queue wire adapter')

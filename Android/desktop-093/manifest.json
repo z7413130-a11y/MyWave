@@ -1,0 +1,8 @@
+{
+  "name": "Моя волна",
+  "icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><g fill=\"currentColor\"><rect x=\"2\" y=\"12.5\" width=\"3\" height=\"7\" rx=\"1.5\"/><rect x=\"7\" y=\"8.5\" width=\"3\" height=\"15\" rx=\"1.5\"/><rect x=\"12\" y=\"3.5\" width=\"3\" height=\"25\" rx=\"1.5\"/><rect x=\"17\" y=\"10.5\" width=\"3\" height=\"11\" rx=\"1.5\"/><rect x=\"22\" y=\"6.5\" width=\"3\" height=\"19\" rx=\"1.5\"/><rect x=\"27\" y=\"13\" width=\"3\" height=\"6\" rx=\"1.5\"/></g></svg>",
+  "active-icon": "<svg xmlns=\"http://www.w3.org/2000/svg\" viewBox=\"0 0 32 32\"><g fill=\"currentColor\"><rect x=\"2\" y=\"12.5\" width=\"3\" height=\"7\" rx=\"1.5\"/><rect x=\"7\" y=\"8.5\" width=\"3\" height=\"15\" rx=\"1.5\"/><rect x=\"12\" y=\"3.5\" width=\"3\" height=\"25\" rx=\"1.5\"/><rect x=\"17\" y=\"10.5\" width=\"3\" height=\"11\" rx=\"1.5\"/><rect x=\"22\" y=\"6.5\" width=\"3\" height=\"19\" rx=\"1.5\"/><rect x=\"27\" y=\"13\" width=\"3\" height=\"6\" rx=\"1.5\"/></g></svg>",
+  "subfiles_extension": [
+    "extension.js"
+  ]
+}

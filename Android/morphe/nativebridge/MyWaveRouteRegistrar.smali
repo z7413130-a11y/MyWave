@@ -4,6 +4,7 @@
 # Called only from the MyWave-patched route-registry constructor, after it creates its t3i.
 .method public static register(Lp/t3i;Lp/raq0;)V
     .locals 3
+    invoke-static {}, Lapp/spicetify/extension/spotify/extensions/MyWavePort;->enable()V
     new-instance v0, Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveRouteMatcher;
     invoke-direct {v0}, Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveRouteMatcher;-><init>()V
     new-instance v1, Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveScreenFactory;
@@ -73,6 +74,7 @@
     invoke-direct {v0, v1}, Ljava/lang/IllegalStateException;-><init>(Ljava/lang/String;)V
     throw v0
     :other
+    # Stock requests always continue through the original Spotify resolver.
     const/4 v0, 0x0
     return-object v0
 .end method
