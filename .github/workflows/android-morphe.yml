@@ -50,6 +50,21 @@ jobs:
           GITHUB_ACTOR: ${{ github.actor }}
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
         run: ./gradlew :extensions:extension:testDebugUnitTest :patches:test buildAndroid --no-daemon
+      - name: Report Android test failures
+        if: failure()
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from xml.etree import ElementTree
+
+          reported = set()
+          for report in Path('upstream/extensions/extension/build/test-results/testDebugUnitTest').glob('TEST-*.xml'):
+              for failure in ElementTree.parse(report).iter('failure'):
+                  for line in (failure.text or '').splitlines():
+                      if line.startswith('Caused by:') and line not in reported:
+                          reported.add(line)
+                          print(line)
+          PY
       - name: Verify mobile bundle
         run: |
           python3 - <<'PY'
