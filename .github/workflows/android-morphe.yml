@@ -1,0 +1,81 @@
+name: MyWave Android - Morphe navigation
+on:
+  workflow_dispatch:
+  push:
+    paths:
+      - 'Android/core/**'
+      - 'Android/mobile/**'
+      - 'Android/morphe/**'
+      - 'Android/tests/**'
+      - '.github/workflows/android-morphe.yml'
+permissions:
+  contents: read
+  packages: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    timeout-minutes: 40
+    steps:
+      - uses: actions/checkout@v4
+        with:
+          persist-credentials: false
+      - uses: actions/checkout@v4
+        with:
+          repository: spicetify/morphe-patches
+          ref: 81dd47540b02b4c02ffb2588392048e9322d1c5e
+          path: upstream
+          persist-credentials: false
+      - uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: gradle/actions/setup-gradle@v4
+      - name: Test MyWave core
+        run: node --test Android/tests/*.test.mjs
+      - name: Apply integration
+        run: python3 Android/morphe/apply.py upstream
+      - name: Test upstream and compile Morphe bundle
+        working-directory: upstream
+        env:
+          GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
+          GITHUB_ACTOR: ${{ github.actor }}
+        run: ./gradlew :extensions:extension:testDebugUnitTest :patches:test buildAndroid --no-daemon
+      - name: Verify mobile bundle
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile
+          p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
+          assert p, 'No Morphe bundle'
+          for f in p:
+              with ZipFile(f) as z: assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
+          PY
+      - name: Archive corresponding modified upstream source
+        run: |
+          python3 - <<'PY'
+          from pathlib import Path
+          from zipfile import ZipFile, ZIP_DEFLATED
+          import subprocess
+          root=Path('upstream')
+          files=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0'))-{''}
+          pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
+          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveNavigation.java'])
+          files.add('extensions/extension/src/test/java/app/spicetify/extension/spotify/extensions/MyWaveNavigationTest.java')
+          with ZipFile('morphe-mywave-source.zip','w',ZIP_DEFLATED) as z:
+              for name in sorted(files):
+                  p=root/name
+                  if p.is_file(): z.write(p,name)
+          PY
+      - uses: actions/upload-artifact@v4
+        with:
+          name: MyWave-Android-Morphe-0.5.1
+          path: |
+            upstream/patches/build/libs/*.mpp
+            upstream/LICENSE
+            upstream/NOTICE
+            upstream/THIRD_PARTY_NOTICES.md
+            morphe-mywave-source.zip
+          if-no-files-found: error
