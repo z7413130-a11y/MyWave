@@ -1,0 +1,12 @@
+import assert from 'node:assert/strict';import vm from 'node:vm';import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+const calls=[],intervals=[];let ctx,actual=true,desired=true,reads=0,deny=false,hold=false,stale=null;
+const item={uri:'spotify:track:0123456789012345678901'},snapshot=()=>({data:{item},playing:actual,duration:90000,position:0,liked:false,next:[],prev:[],queueVisible:true});
+const reply=(id,value)=>ctx.__mwReply(id,JSON.stringify(value));
+const native={identity:()=> 'router:1',request(id,op){calls.push(op);if(op==='profile')return queueMicrotask(()=>reply(id,{ok:true,value:{id:'alice'}}));if(op==='state'){if(stale){stale={id,state:snapshot()};return;}if(!hold&&desired!==actual&&++reads>=2)actual=desired;return queueMicrotask(()=>reply(id,{ok:true,value:snapshot()}));}if(op==='pause'||op==='resume'){if(deny)return queueMicrotask(()=>reply(id,{ok:false,error:'Spotify command denied'}));desired=op==='resume';reads=0;return queueMicrotask(()=>reply(id,{ok:true,value:true}));}throw Error(op);},reload(){},notify(){}};
+ctx=vm.createContext({MyWaveAndroid:native,setInterval(fn,ms){intervals.push({fn,ms});},setTimeout:(fn,ms)=>setTimeout(fn,ms===150?0:ms),clearTimeout,console});ctx.window=ctx;vm.runInContext(src,ctx);await new Promise(r=>setImmediate(r));const poll=intervals.find(x=>x.ms===1200).fn;await poll();const p=ctx.Spicetify.Player;
+assert.equal(p.isPlaying(),true);
+stale={};const old=poll();const pending=p.setPlaying(false);await new Promise(r=>setImmediate(r));assert.equal(p.isPlaying(),true,'engine state is not optimistic');const saved=stale;stale=null;reply(saved.id,{ok:true,value:saved.state});await old;await pending;assert.equal(p.isPlaying(),false);assert.equal(calls.filter(x=>x==='pause').length,1);
+await p.setPlaying(true);assert.equal(p.isPlaying(),true);assert.equal(calls.filter(x=>x==='resume').length,1);
+deny=true;await assert.rejects(p.setPlaying(false),/denied/);assert.equal(p.isPlaying(),true);deny=false;hold=true;await assert.rejects(p.setPlaying(false),/не подтвердил/);assert.equal(p.isPlaying(),true);assert.equal(calls.filter(x=>x==='pause').length,3);
+console.log('PASS: pause/resume immediate submission, stale read ignored, native-only engine state, no duplicate commands, denial and timeout');

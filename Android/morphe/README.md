@@ -1,6 +1,13 @@
-# MyWave Android 0.7.13 — Animated Player UI
+# MyWave Android 0.7.14 — Responsive Player & Native Library
 
-Base: 0.7.12, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
+Base: 0.7.13, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
+
+## 0.7.14 changes
+
+- Start the control transition immediately after tapping Play/Pause, without fabricating the player state observed by the recommendation engine. Explicit pause/resume requests are serialized independently of long queue batches, then reconciled with fresh native snapshots. Rejected or unconfirmed requests restore the actual state. The visible morph is 520ms with softer easing.
+- The plus button uses the Configure pill material. Native `CollectionService/Contains`, `Add` and `Remove` replace the previous Web API write. Use one explicit mutation and verify membership; never show a confirmed check mark on failure. Native wire field numbers and service methods were inspected in the exact target APK. Server/session behavior still requires device verification.
+- Orb, palettes, gestures, recommendations, AI, queue ownership and desktop sources are unchanged.
+- Tests: `test_play_transport.mjs`, `test_track_like.mjs`, `MyWaveCollectionTest.java`, updated browser CSS fixtures. These tests are not physical Android verification.
 
 ## 0.7.13 changes
 
@@ -51,7 +58,7 @@ Base: 0.7.12, derived from user-confirmed working 0.7.3 Standalone. Target: orig
 
 `python3 Android/morphe/test_centered_hero_browser.py` checks the centered controls, AI-on/off layout, full mode labels and sizes at 320–430 CSS px in Chromium.
 
-Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.13-Standalone`.
+Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.14-Standalone`.
 
 When updating the repository, remove obsolete files `Android/morphe/MyWaveBass.java`, `MyWaveBassSpectrum.java`, `MyWaveBassSpectrumTest.java`, `verify_pcm_driver.py` and `test_touch_bass.mjs` from that directory. The clean staged upstream build copies only the remaining files.
 

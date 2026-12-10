@@ -145,7 +145,7 @@ def build():
     lines=pres[a:b].splitlines()
     assert len(lines)==6 and 'mw-hero-play733' in lines[3] and 'mw-context-pill' in lines[4] and 'mw-ai-toggle083' in lines[5]
     large,mode,ai=[line.strip().removesuffix(',') for line in lines[3:]]
-    pres=pres[:a]+"        h(MyWaveNowPlaying712,{now,playing:waveIsPlaying733,busy,onToggle:toggleWave,onError:notifyLocal085,largePlay:"+large+",modeControl:"+mode+",aiControl:"+ai+"}),\n"+pres[b+len('        ),\n'):]
+    pres=pres[:a]+"        h(MyWaveNowPlaying712,{now,playing:waveIsPlaying733,running:waveRunning,busy,onToggle:toggleWave,onError:notifyLocal085,largePlay:"+large+",modeControl:"+mode+",aiControl:"+ai+"}),\n"+pres[b+len('        ),\n'):]
     pres=pres.replace("const n={uri:item.uri||'',title:","const n={uri:item.uri||'',uid:item.uid||'',title:",1)
     # Propagate native swipe errors so the outgoing card is restored immediately.
     pres=pres.replace(".catch(e=>notifyLocal085('Spotify не выполнил действие: '+e.message)))", ".catch(e=>{notifyLocal085('Spotify не выполнил действие: '+e.message);throw e;}))",1)

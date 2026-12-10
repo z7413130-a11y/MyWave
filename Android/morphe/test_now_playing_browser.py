@@ -4,7 +4,7 @@ from playwright.sync_api import sync_playwright
 from build_desktop import build,mobile_styles
 css=mobile_styles();js=build();here=Path(__file__).parent
 assert 'h(MyWaveNowPlaying712,{now,playing:waveIsPlaying733' in js
-assert 'P.setHeart(uri,value)' in js
+assert 'P.setHeart(uri,!before)' in js and 'P.setPlaying(wanted)' in js
 assert 'window.__mwTrackConfirmed712?.(el,dir)' in js
 assert 'window.__mwSwipeTrack713(dir)' in js
 assert "className:'mw-hero-subtitle733'" not in js
@@ -14,14 +14,16 @@ with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox']);page=browser.new_page(viewport={'width':390,'height':720},is_mobile=True,has_touch=True)
     for w in (320,360,390,430):
         page.set_viewport_size({'width':w,'height':720});page.set_content('<meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style>'+fixture)
-        page.wait_for_timeout(360)
+        page.wait_for_timeout(600)
         art=page.locator('.mw-track-art712').bounding_box();row=page.locator('.mw-player-row713').bounding_box();mode=page.locator('.mw-player-mode713').bounding_box();small=page.locator('.mw-player-small713').bounding_box();save=page.locator('.mw-player-save713').bounding_box();ai=page.locator('.mw-ai-toggle083').bounding_box()
         assert abs(art['x']+art['width']/2-w/2)<2,(w,art)
         assert art['y']+art['height']<row['y'] and small['x']+small['width']<=mode['x']+1 and mode['x']+mode['width']<=save['x']+1,(w,art,row,mode,small,save)
         assert save['x']+save['width']<=w and ai['x']+ai['width']<=w,(w,ai,save)
         assert page.locator('.mw-player-small713').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(30, 215, 96)'
+        assert page.locator('.mw-player-save713').evaluate('e=>getComputedStyle(e).backgroundColor')==page.locator('.mw-context-pill').evaluate('e=>getComputedStyle(e).backgroundColor')
+        assert page.locator('.mw-player-stage713').evaluate('e=>parseFloat(getComputedStyle(e).transitionDuration)')>=.5
         assert page.locator('.mw-context-label').evaluate('e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==="normal"')
-        page.locator('.mw-player713').evaluate("e=>e.classList.remove('mw-now-active713')");page.wait_for_timeout(400)
+        page.locator('.mw-player713').evaluate("e=>e.classList.remove('mw-now-active713')");page.wait_for_timeout(600)
         large=page.locator('.mw-hero-play733').bounding_box();assert abs(large['x']+large['width']/2-w/2)<2,(w,large)
         assert page.locator('.mw-player-cover713').evaluate('e=>+getComputedStyle(e).opacity')==0
         assert page.locator('.mw-player-large713').evaluate('e=>+getComputedStyle(e).opacity')==1

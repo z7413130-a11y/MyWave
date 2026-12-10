@@ -22,7 +22,7 @@ html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="v
 encoded=base64.b64encode(html.encode()).decode()
 chunks=textwrap.wrap(encoded,8000)
 java='package app.spicetify.extension.spotify.extensions;\nfinal class MyWavePage { static String html() { StringBuilder b = new StringBuilder();\n'+''.join('b.append("'+c+'");\n' for c in chunks)+'return new String(android.util.Base64.decode(b.toString(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8); } }\n'
-for name in ['MyWavePort.java','MyWaveQueue.java','MyWaveAccount.java']:
+for name in ['MyWavePort.java','MyWaveQueue.java','MyWaveAccount.java','MyWaveCollection.java']:
     (pkg/name).write_bytes((root/'morphe'/name).read_bytes())
 bridge=pkg/'PlayerBridge.java'
 b=bridge.read_text(); marker='    private PlayerBridge() {}'
