@@ -65,7 +65,7 @@ public final class MyWavePort {
         final FrameLayout frame; final Session owner; boolean closed;
         MountedPage(FrameLayout frame,Session owner){this.frame=frame;this.owner=owner;}
         public View view(){return frame;}
-        @Override public void close(){main();if(closed)return;closed=true;if(owner.view.getParent()==frame){owner.bass.stop();frame.removeView(owner.view);}if(owner.waveFrame==frame)owner.waveFrame=null;}
+        @Override public void close(){main();if(closed)return;closed=true;if(owner.view.getParent()==frame){frame.removeView(owner.view);}if(owner.waveFrame==frame)owner.waveFrame=null;}
     }
     @SuppressLint("SetJavaScriptEnabled")
     public static MountedPage createPage(Context context){
@@ -109,7 +109,7 @@ public final class MyWavePort {
         android.view.ViewTreeObserver.OnGlobalLayoutListener observer=()->{if(frame.isAttachedToWindow())insets.run();};
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
             public void onViewAttachedToWindow(View v){v.getViewTreeObserver().addOnGlobalLayoutListener(observer);v.post(insets);}
-            public void onViewDetachedFromWindow(View v){if(v.getViewTreeObserver().isAlive())v.getViewTreeObserver().removeOnGlobalLayoutListener(observer);pageSession.bass.stop();}
+            public void onViewDetachedFromWindow(View v){if(v.getViewTreeObserver().isAlive())v.getViewTreeObserver().removeOnGlobalLayoutListener(observer);}
         });
         frame.post(insets);frame.requestApplyInsets();
         return new MountedPage(frame,session);
@@ -139,11 +139,9 @@ public final class MyWavePort {
         catch(RuntimeException e){android.util.Log.w("MyWave","Native preferences could not open",e);current.settingsDialog=null;prefs.dispose();if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);current.view.setAlpha(1f);current.view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);current.showSettings(false);FrameLayout previous=current.waveFrame;if(previous!=null&&previous.isAttachedToWindow())previous.addView(current.view,new FrameLayout.LayoutParams(-1,-1));Toast.makeText(activity,"MyWave settings could not open",Toast.LENGTH_SHORT).show();}
     }
     private static class Session {
-        final WebView view; final Bridge bridge; final MyWaveBass bass; int clearance=176; FrameLayout waveFrame; android.app.Dialog settingsDialog; boolean preferences;
+        final WebView view; final Bridge bridge; int clearance=176; FrameLayout waveFrame; android.app.Dialog settingsDialog; boolean preferences;
         @SuppressLint("SetJavaScriptEnabled") Session(Context app){
             view=new WebView(app);view.setVerticalScrollBarEnabled(false);
-            bass=new MyWaveBass(app,()->!preferences&&view.isAttachedToWindow()&&view.isShown()&&view.hasWindowFocus()&&waveFrame!=null&&view.getParent()==waveFrame,
-                value->view.evaluateJavascript("if(window.__mwBassSample)window.__mwBassSample("+value+")",null));
             // Spotify's ancestor gesture handlers must not steal a WebView scroll.
             view.setOnTouchListener((v,event)->{android.view.ViewParent parent=v.getParent();if(parent!=null){int action=event.getActionMasked();if(action==android.view.MotionEvent.ACTION_DOWN||action==android.view.MotionEvent.ACTION_MOVE)parent.requestDisallowInterceptTouchEvent(true);else if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)parent.requestDisallowInterceptTouchEvent(false);}return false;});
             bridge=new Bridge(this,app);view.setBackgroundColor(0xff080809);view.getSettings().setJavaScriptEnabled(true);view.getSettings().setDomStorageEnabled(true);view.getSettings().setAllowFileAccess(false);view.getSettings().setAllowContentAccess(false);view.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
@@ -154,15 +152,14 @@ public final class MyWavePort {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){String host=r.getUrl().getHost();if("https".equals(r.getUrl().getScheme())&&"GET".equals(r.getMethod())&&host!=null&&(host.equals("i.scdn.co")||host.equals("mosaic.scdn.co")||host.equals("image-cdn-ak.spotifycdn.com")||host.equals("image-cdn-fa.spotifycdn.com")||host.equals("seed-mix-image.spotifycdn.com")))return null;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
             });view.addJavascriptInterface(bridge,"MyWaveAndroid");load();
         }
-        void showSettings(boolean open){if(open)bass.stop();preferences=open;}
+        void showSettings(boolean open){preferences=open;}
         void sendClearance(){view.evaluateJavascript("document.documentElement.style.setProperty('--mw-bottom-clearance','"+clearance+"px')",null);}
         void setClearance(int px){if(clearance!=px){clearance=px;sendClearance();}}
-        void load(){bass.stop();view.loadDataWithBaseURL(ORIGIN,MyWavePage.html(),"text/html","UTF-8",null);}
+        void load(){view.loadDataWithBaseURL(ORIGIN,MyWavePage.html(),"text/html","UTF-8",null);}
     }
     public static final class Bridge {
         final Session session; final Context app; volatile String verifiedRouter=""; volatile long epoch;
         Bridge(Session session,Context app){this.session=session;this.app=app;}
-        @JavascriptInterface public void bassLease(boolean active){new android.os.Handler(Looper.getMainLooper()).post(()->session.bass.lease(active));}
         @JavascriptInterface public void closeSettings(){session.view.post(()->{if(session.settingsDialog!=null)session.settingsDialog.dismiss();});}
         @JavascriptInterface public String identity(){return PlayerBridge.myWaveIdentity();}
         @JavascriptInterface public void reload(){session.view.post(()->{epoch++;verifiedRouter="";session.load();});}

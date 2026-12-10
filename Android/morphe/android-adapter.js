@@ -1,7 +1,5 @@
 /* Android transport for the unmodified desktop MyWave engine. No recommendation logic here. */
 (()=>{'use strict';
- window.__mwAndroidBass=null;
- window.__mwBassSample=value=>{window.__mwAndroidBass=Number.isFinite(value)&&value>=0?{level:Math.max(0,Math.min(1,value)),at:performance.now()}:null;};
  const native=window.MyWaveAndroid, pending=new Map(), listeners=new Map();const menus=[];let seq=0, state=null, account='', accountReady=false, router='', pollBusy=false;
  function rpc(op,args={}){return new Promise((resolve,reject)=>{const id=String(++seq),timer=setTimeout(()=>{pending.delete(id);reject(Error('Spotify bridge timeout: '+op));},35000);pending.set(id,{resolve,reject,timer});try{native.request(id,op,JSON.stringify(args));}catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});}
  window.__mwReply=(id,raw)=>{const p=pending.get(id);if(!p)return;pending.delete(id);clearTimeout(p.timer);try{const r=JSON.parse(raw);if(r.ok)p.resolve(r.value);else p.reject(Object.assign(Error(r.error||'Spotify bridge error'),{status:r.status||0}));}catch(e){p.reject(e);}};

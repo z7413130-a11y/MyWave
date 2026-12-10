@@ -37,8 +37,25 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 #mywave-root .mw-mobile-stats-lane::-webkit-scrollbar{display:none}
 #mywave-root .mw-mobile-stats-slide{flex:0 0 100%;min-width:0;max-width:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
 #mywave-root .mw-mobile-stats-slide .mw-stats-panel712{animation:none!important;min-height:0}
-/* Stable ring silhouette: only subtle luminance follows measured bass. Keep the cloud phase. */
+/* Stable ring silhouette: keep the original cloud phase and optional rhythm animation. */
 #mywave-root .mw-root .mw-orb-stage .mw-orb{transform:translate(-50%,-50%)!important;opacity:calc(.58 + .17 * var(--mw-ring-energy7318,0) + .18 * var(--mw-pulse,0));will-change:opacity;mask-image:radial-gradient(circle closest-side at center,#0002 0%,#0002 12%,#0003 25%,#0006 39%,#000a 51%,#000e 63%,#000 73%,#000c 82%,#0006 92%,transparent 100%);-webkit-mask-image:radial-gradient(circle closest-side at center,#0002 0%,#0002 12%,#0003 25%,#0006 39%,#000a 51%,#000e 63%,#000 73%,#000c 82%,#0006 92%,transparent 100%)}
 #mywave-root .mw-root .mw-orb-stage .mw-orb::before{opacity:calc(.26 + .24 * var(--mw-pulse,0));will-change:opacity}
 #mywave-root .mw-root.mw-performance070 .mw-orb-stage .mw-orb,#mywave-root .mw-root .mw-orb-stage .mw-orb.mw-ring-static7318{opacity:.68}
 @media(prefers-reduced-motion:reduce){#mywave-root .mw-root .mw-orb-stage .mw-orb{opacity:.68!important;transition:none!important}#mywave-root .mw-root .mw-orb-stage .mw-orb::before{opacity:.26!important}}
+
+/* 0.7.7: larger hero, no duplicate branding, vertical scrolling remains available. */
+#mywave-root>.mw-root{padding-top:0!important}
+#mywave-root .mw-hero{--mw-hero-height:clamp(380px,65vh,540px)}
+#mywave-root .mw-root .mw-orb-stage{width:calc(100% + 28px);max-width:none;overflow:visible}
+#mywave-root .mw-root .mw-orb-stage .mw-orb{width:min(112vw,calc(var(--mw-hero-height) * 1.12));max-width:none;aspect-ratio:1}
+#mywave-root .mw-mobile-hero-main{touch-action:pan-y;user-select:none;-webkit-user-select:none}
+#mywave-root .mw-mobile-hero-main.mw-mobile-tune-open{height:calc(var(--mw-hero-height)/2 + 74px)}
+/* All statistics content belongs to the single outer horizontal scroll lane. */
+#mywave-root .mw-mobile-stats-lane .mw-stats-chart-scroll712{overflow:visible!important;overscroll-behavior:auto;touch-action:pan-x pan-y;max-width:100%}
+#mywave-root .mw-mobile-stats-lane .mw-stats-bars712{min-width:0!important;width:100%;box-sizing:border-box;gap:2px}
+#mywave-root .mw-mobile-stats-lane .mw-stats-bar712 small{font-size:9px}
+#mywave-root .mw-mobile-stats-lane .mw-stats-panel712{overflow:visible!important;touch-action:pan-x pan-y}
+#mywave-root .mw-mobile-stats-lane .mw-stats-bar-target712{touch-action:pan-x pan-y}
+/* Shade only visible lower content while the wave is at the top. It is not a touch layer. */
+#mywave-root>.mw-root::after{content:"";position:fixed;bottom:0;left:0;right:0;height:var(--mw-focus-shade-height,0px);background:linear-gradient(to bottom,transparent 0%,rgba(8,8,9,.23) 40%,rgba(8,8,9,.83) 100%);opacity:var(--mw-focus-shade-opacity,0);pointer-events:none;z-index:15;transition:opacity .15s linear}
+@media(prefers-reduced-motion:reduce){#mywave-root>.mw-root::after{transition:none}}

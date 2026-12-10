@@ -10,7 +10,7 @@ assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
 for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMiniDraft090']:
     assert name in g,name
-assert '0.7.6 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
+assert '0.7.7 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
 assert 'mwSpotifyPreferences726' not in g
 assert 'mywave-settings-shell' not in (here/'apply.py').read_text()
 assert 'Lp/sbz;->c:Lp/sbz;' in (here/'standalone.py').read_text()
@@ -18,6 +18,13 @@ assert "className:'mw-bass-option'" not in g
 assert "topButton724('full'" not in g and "mw-mobile-gear" not in g
 assert "className:'mw-mobile-hero-main'" in g
 assert "requestFullscreen" not in g
+assert "className:'mw-head'" not in g and 'MY WAVE  /  ANDROID' not in g
+assert 'bassLease' not in g and 'liveBass' not in g and 'bassLocal' not in g
+assert 'AudioDriver' not in (here/'MyWavePatch.kt').read_text()
+assert 'MyWaveBass' not in (here/'MyWavePort.java').read_text()
+assert 'minmax(0,1fr)' in g
+assert 'SpotifyStyle.style(control)' in (here/'MyWaveNativeSettings.java').read_text()
+assert '__mwHeroGestureProps' in g and '__mwAttachShade' in g
 assert "RootlistAPI:{getContents:" in (here/"android-adapter.js").read_text()
 with tempfile.TemporaryDirectory() as td:
     td=Path(td); (td/'desktop.js').write_text(g)
@@ -29,12 +36,10 @@ with tempfile.TemporaryDirectory() as td:
     for name in ['MyWaveAccount.java','MyWaveAccountTest.java']: shutil.copy(here/name,td/name)
     shutil.copy(here/'MyWaveQueue.java',td/'MyWaveQueue.java')
     shutil.copy(here/'MyWaveQueueTest.java',td/'MyWaveQueueTest.java')
-    for name in ['MyWaveBassSpectrum.java','MyWaveBassSpectrumTest.java']: shutil.copy(here/name,td/name)
     subprocess.run(['javac','-d',str(td),*[str(f) for f in td.glob('*.java') if f.name!='ExtensionMenus.java']],check=True)
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveQueueTest'],check=True)
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveAccountTest'],check=True)
-    subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveBassSpectrumTest'],check=True)
-    subprocess.run(['node',str(here/'test_touch_bass.mjs')],check=True)
+    subprocess.run(['node',str(here/'test_mobile_gestures.mjs')],check=True)
     subprocess.run(['node',str(here/'test_native_preferences.mjs')],check=True)
     subprocess.run(['node',str(here/'test_account_adapter.mjs')],check=True)
     subprocess.run(['node',str(here/'test_mobile_adapter.mjs')],check=True)

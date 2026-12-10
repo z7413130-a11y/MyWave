@@ -1,4 +1,4 @@
-name: MyWave Android - Standalone PCM Bass and Statistics
+name: MyWave Android - Standalone Mobile UI
 on:
   workflow_dispatch:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test desktop source, native session, queue, PCM and statistics carousel
+      - name: Test desktop source, native session, queue and mobile UI
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -78,7 +78,7 @@ jobs:
           from verify_spotify_navigation import Dex
 
           patch_list = json.loads(Path('upstream/patches-list.json').read_text(encoding='utf-8'))
-          assert patch_list['version'] == '0.7.6', patch_list['version']
+          assert patch_list['version'] == '0.7.7', patch_list['version']
           assert [patch['name'] for patch in patch_list['patches']] == ['MyWave'], 'Unexpected public patches'
           p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
           assert len(p) == 1, f'Expected one Morphe bundle, got {p}'
@@ -89,7 +89,6 @@ jobs:
                   assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
                   dex = z.read('classes.dex')
                   assert b'MyWavePatchKt' in dex and b'MyWave' in dex, 'Independent MyWave patch missing'
-                  assert b'MyWaveBass;->write(Landroid/media/AudioTrack;Ljava/nio/ByteBuffer;II)I' in dex, 'PCM driver hook missing'
                   assert b'Spicetify extensions' not in dex, 'Public Spicetify extensions patch found'
                   assert b'MyWaveAccount;' in dex and b'getCanonicalUsername' in dex, 'Native account lifecycle hook missing'
                   assert b'mywave_navigation' not in dex and b'mywave.xml' not in dex, 'Obsolete MyWave resource patch'
@@ -100,15 +99,15 @@ jobs:
                   extension = z.read('extensions/spotify.mpe')
                   assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
                   classes = {name for name, _, _ in Dex(extension).classes()}
-                  for name in ('MyWaveBass', 'MyWaveBassSpectrum'):
-                      assert f'Lapp/spicetify/extension/spotify/extensions/{name};' in classes, f'Missing class definition: {name}'
                   assert 'Lapp/spicetify/extension/spotify/settings/MyWaveNativeSettings;' in classes, 'Missing native settings class definition'
-                  assert b'Landroid/media/audiofx/Visualizer;' not in extension and b'requestBassPermission' not in extension, 'Obsolete bass capture or permission request'
+                  for payload in (dex, native, extension):
+                      for obsolete in (b'MyWaveBass', b'Landroid/media/audiofx/Visualizer;', b'requestBassPermission', b'bassLease'):
+                          assert obsolete not in payload, f'Obsolete audio analysis code: {obsolete!r}'
                   for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed', b'openSettings', b'closeSettings']:
                       assert symbol in extension, f'Missing {symbol!r} in the Spotify extension'
                   assert b'https://api.spotify.com/v1/me\x00' not in extension, 'Obsolete bridge profile gate'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: one public patch (MyWave), native settings and permission-free MyWave PCM hook verified')
+                  print(f'{f.name}: one public patch (MyWave), native settings, and no bass capture code')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -119,7 +118,7 @@ jobs:
           root=Path('upstream')
           files=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0'))-{''}
           pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
-          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java','MyWaveAccount.java','MyWaveBass.java','MyWaveBassSpectrum.java'])
+          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java','MyWaveAccount.java'])
           files.add('extensions/extension/src/main/java/app/spicetify/extension/spotify/settings/MyWaveNativeSettings.java')
           files.update(str(f.relative_to(root)) for f in (root/'patches/src/main/smali').glob('MyWave*.smali'))
           files.add('patches/src/main/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatch.kt')
@@ -134,7 +133,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.6-Standalone
+          name: MyWave-Android-Morphe-0.7.7-Standalone
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/patches-list.json

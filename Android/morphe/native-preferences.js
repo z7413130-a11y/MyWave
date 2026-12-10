@@ -1,10 +1,10 @@
 /* Native settings transport. The unchanged desktop AI API remains the sole credential/configuration owner. */
 (()=>{'use strict';
  const K='my-wave-ui-070';
- const defaults={coverColors:true,bass:true,localBass:false,transitions:true,showGenres:true,showArtists:true,showStats:true,cardMotion:true,intensity:70,blur:60,performance:false,locale:'ru',autoUpdates:false,repo:''};
- const toggles=['coverColors','bass','localBass','transitions','showGenres','showArtists','showStats','cardMotion','performance'];
+ const defaults={coverColors:true,bass:true,transitions:true,showGenres:true,showArtists:true,showStats:true,cardMotion:true,intensity:70,blur:60,performance:false,locale:'ru',autoUpdates:false,repo:''};
+ const toggles=['coverColors','bass','transitions','showGenres','showArtists','showStats','cardMotion','performance'];
  const store=()=>window.__myWaveProfile070,ai=()=>window.__myWaveAI080;
- const read=()=>{try{return {...defaults,...JSON.parse(store()?.getItem(K)||'{}')};}catch(_){return {...defaults};}};
+ const read=()=>{try{const old=JSON.parse(store()?.getItem(K)||'{}');delete old.localBass;return {...defaults,...old};}catch(_){return {...defaults};}};
  const scope=()=>store()?.ready?String(store().id):'';
  let job=null, serial=0;
  function snapshot(){const account=scope();if(!account||!ai())return {ready:false};const ui=read(),config=ai().read();return {ready:true,account,ui,config,hasKey:ai().hasKey(config),testing:job?.account===account?job.state:'',message:job?.account===account?job.message:''};}

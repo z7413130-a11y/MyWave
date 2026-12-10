@@ -8,8 +8,8 @@ const values=new Map(), profile={get id(){return account;},get ready(){return re
 const ctx=vm.createContext({__myWaveProfile070:profile,Map,Set,URL,AbortController,Event:class{},dispatchEvent(){events++;},console,setTimeout,clearTimeout,fetch:async()=>({ok:true,text:async()=>JSON.stringify({choices:[{message:{content:'{"queries":["calm instrumental"],"filters":{}}'}}]})})});ctx.window=ctx;
 vm.runInContext(aiSource,ctx);vm.runInContext(fs.readFileSync(new URL('native-preferences.js',dir),'utf8'),ctx);
 const p=ctx.__mwNativePreferences;
-assert.equal(p.snapshot().ui.coverColors,true);assert.equal(p.snapshot().ui.localBass,false);
-assert.equal(p.set('one','localBass',true).ok,true);assert.equal(p.snapshot().ui.localBass,true);
+assert.equal(p.snapshot().ui.coverColors,true);assert.equal(p.snapshot().ui.localBass,undefined);
+assert.equal(p.set('one','localBass',true).ok,false);assert.equal(p.snapshot().ui.localBass,undefined);
 assert.equal(p.set('one','intensity',120).ui.intensity,100);assert.equal(p.set('one','blur',-20).ui.blur,0);
 assert.equal(p.set('one','locale','en').ui.locale,'en');assert.equal(p.set('one','locale','zz').ok,false);
 assert.equal(p.set('one','unknown',true).ok,false);assert.equal(p.set('one','bass','false').ok,false);
@@ -20,6 +20,6 @@ assert.equal(p.save('one',config,'',true).hasKey,false);
 assert.equal(p.save('one',config,'TEST_KEY',false).ok,true);
 r=p.test('one',config,'');assert.equal(r.testing,'running');await new Promise(r=>setTimeout(r,5));assert.equal(p.snapshot().testing,'success');
 p.cancel();assert.equal(p.snapshot().testing,'');
-account='two';assert.equal(p.snapshot().ui.localBass,false);assert.equal(p.snapshot().hasKey,false);assert.equal(p.set('one','bass',false).ok,false);assert.equal(p.save('one',config,'TEST_KEY',false).ok,false);
+account='two';assert.equal(p.snapshot().ui.localBass,undefined);assert.equal(p.snapshot().hasKey,false);assert.equal(p.set('one','bass',false).ok,false);assert.equal(p.save('one',config,'TEST_KEY',false).ok,false);
 ready=false;assert.equal(p.snapshot().ready,false);assert.equal(p.set('two','bass',false).ok,false);assert.ok(events>=8);
 console.log('PASS: native settings defaults, bounds, profile scope, shared real desktop AI save/test/clear, no key in snapshot');

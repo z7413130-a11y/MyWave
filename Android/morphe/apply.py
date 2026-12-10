@@ -15,14 +15,14 @@ from build_desktop import build
 react_dir=root/'morphe'/'node_modules'
 react=(react_dir/'react/umd/react.production.min.js').read_text()
 reactdom=(react_dir/'react-dom/umd/react-dom.production.min.js').read_text()
-js='\n;\n'.join([react,reactdom,(root/'morphe/android-adapter.js').read_text(),build()])
+js='\n;\n'.join([react,reactdom,(root/'morphe/android-adapter.js').read_text(),(root/'morphe/mobile-gestures.js').read_text(),build()])
 css=(root/'desktop-093/style.css').read_text()+'\n'+(root/'morphe/mobile.css').read_text()
 assert '</script' not in js.lower()
 html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.scdn.co https://mosaic.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://seed-mix-image.spotifycdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'"><style>'''+css+'''</style></head><body><div id="mywave-root"></div><script>'''+js+'''</script></body></html>'''
 encoded=base64.b64encode(html.encode()).decode()
 chunks=textwrap.wrap(encoded,8000)
 java='package app.spicetify.extension.spotify.extensions;\nfinal class MyWavePage { static String html() { StringBuilder b = new StringBuilder();\n'+''.join('b.append("'+c+'");\n' for c in chunks)+'return new String(android.util.Base64.decode(b.toString(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8); } }\n'
-for name in ['MyWavePort.java','MyWaveQueue.java','MyWaveAccount.java','MyWaveBass.java','MyWaveBassSpectrum.java']:
+for name in ['MyWavePort.java','MyWaveQueue.java','MyWaveAccount.java']:
     (pkg/name).write_bytes((root/'morphe'/name).read_bytes())
 bridge=pkg/'PlayerBridge.java'
 b=bridge.read_text(); marker='    private PlayerBridge() {}'

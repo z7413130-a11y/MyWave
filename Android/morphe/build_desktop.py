@@ -21,18 +21,18 @@ def build():
     a=pres.index(",h('div',{className:'mw-top-actions070'},topButton724(")
     b=pres.index("\n    h('section',{className:'mw-hero ",a)
     assert pres[a:b].endswith(')),')
-    pres=pres[:a]+'),'+pres[b:]
+    pres=pres[:pres.index("    h('header',{className:'mw-head'}")]+pres[b:]
     pres=pres.replace('const [full,setFull]=useState(false);const rootRef=useRef(null);','const full=false;const rootRef=useRef(null);')
     a=pres.index('  useEffect(()=>{if(!full)return;'); b=pres.index('\n',pres.index('  useEffect(()=>{if(!full&&document.fullscreenElement',a))
     pres=pres[:a]+pres[b:]
     # Group only the title, subtitle and controls in a stage of exactly the orb height.
     a="h('div',{className:'mw-center mw-center733'},"
     assert pres.count(a)==1
-    pres=pres.replace(a,a+"h('div',{className:'mw-mobile-hero-main'+(settings?' mw-mobile-tune-open':'')},",1)
+    pres=pres.replace(a,a+"h('div',{className:'mw-mobile-hero-main'+(settings?' mw-mobile-tune-open':''),...window.__mwHeroGestureProps(()=>!busy&&!!now.uri,dir=>Promise.resolve(dir<0?P.next():P.back()).catch(e=>notifyLocal085('Spotify не выполнил действие: '+e.message)))},",1)
     b="        notices085.toasts.length?"
     assert pres.count(b)==1
     pres=pres.replace(b,"        ),\n"+b,1)
-    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.6')
+
     # Only mobile gate presentation changes; account-scoped engine remains untouched.
     old_gate="h('main',{className:'mw-root'},h('p',{className:'mw-status'},slow?'Не удалось определить аккаунт. Проверь подключение к Spotify.':'Загрузка профиля Spotify…'))"
     new_gate="h('main',{className:'mw-root mw-mobile-account'},h('h1',null,'Моя волна'),h('p',{role:'status'},slow?'Ожидаем активную сессию Spotify. Проверь вход в аккаунт и подключение.':'Подключение к Spotify…'),slow?h('button',{type:'button',onClick:()=>window.__mwRetryAccount()},'Повторить'):null)"
@@ -42,16 +42,27 @@ def build():
     old="h('label',{className:'mw-bass-option'},h('input',{type:'checkbox',checked:bassLocal,tabIndex:settings?0:-1,onChange:e=>setBassLocal(e.target.checked)}),' Реакция на басы (локальный помощник Windows)'),"
     assert old in pres
     pres=pres.replace(old,'').replace("const bassLocal=ui.localBass,setBassLocal=v=>setUI('localBass',v);",'const bassLocal=ui.localBass;')
-    # Native PCM analysis emits only band energy; retain the PC timeline fallback.
+    # Remove the local bass source and its entire connection/lease path. Retain the
+    # independent beat/loudness timeline option (not low-frequency analysis).
+    pres=pres.replace('const bassLocal=ui.localBass;','').replace('localBass:false,','')
     a=pres.index('    function connect(){',pres.index('let alive=true, frame=0, last=0'))
     b=pres.index('    function tick(ts){',a)
-    pres=pres[:a]+"""    let nativeBeat=0;
-    if(bassLocal)window.MyWaveAndroid.bassLease(true);
-"""+pres[b:]
-    pres=pres.replace('      if(bassLocal&&retryAt&&ts>=retryAt){retryAt=0;connect();}', '''      if(bassLocal&&ts-nativeBeat>800){nativeBeat=ts;window.MyWaveAndroid.bassLease(!document.hidden);}
-      if(bassLocal){const v=window.__mwAndroidBass;if(v&&performance.now()-v.at<350){bass=v.level;bassAt=v.at;}else bassAt=-Infinity;}''')
-    pres=pres.replace('Басы · локальный звук Windows','Басы · PCM Spotify').replace('Локальный звук недоступен · свободное движение','PCM недоступен · свободное движение')
-    pres=pres.replace('alive=false;cancelAnimationFrame(frame);if(socket){socket.onclose=socket.onmessage=socket.onerror=null;try{socket.close();}catch(_){}}','alive=false;cancelAnimationFrame(frame);if(bassLocal)window.MyWaveAndroid.bassLease(false);')
+    pres=pres[:a]+pres[b:]
+    pres=pres.replace('      if(bassLocal&&retryAt&&ts>=retryAt){retryAt=0;connect();}','')
+    pres=pres.replace('      const live=bassLocal&&ts-bassAt<350;','')
+    pres=pres.replace('mwRingSignal7318(timeline,seconds,live?bass:null)','mwRingSignal7318(timeline,seconds,null)')
+    pres=pres.replace("live?'Басы · локальный звук Windows':timeline?'Ритм · анализ Spotify':bassLocal?'Локальный звук недоступен · свободное движение':'Свободное движение · нет аудиоданных'", "timeline?'Ритм · анализ Spotify':'Свободное движение · нет аудиоданных'")
+    pres=pres.replace('alive=false;cancelAnimationFrame(frame);if(socket){socket.onclose=socket.onmessage=socket.onerror=null;try{socket.close();}catch(_){}}','alive=false;cancelAnimationFrame(frame);')
+    pres=pres.replace(',bassLocal,ui.bass',',ui.bass')
+    pres=pres.replace(', socket=null, retry=0, retryAt=0, bass=0, bassAt=-Infinity','')
+    a=pres.index('  if(Number.isFinite(liveBass)){')
+    b=pres.index('  if(level!==null)',a)
+    pres=pres[:a]+pres[b:]
+    pres=pres.replace('mwRingSignal7318(timeline,t,liveBass=null)','mwRingSignal7318(timeline,t)').replace('mwRingSignal7318(timeline,seconds,null)','mwRingSignal7318(timeline,seconds)')
+    # The chart must not own a competing horizontal scroller on mobile.
+    pres=pres.replace('minmax(${series.length>10?14:28}px,1fr)','minmax(0,1fr)')
+    # Bottom shade follows the current viewport and never intercepts touches.
+    pres=pres.replace('const full=false;const rootRef=useRef(null);','const full=false;const rootRef=useRef(null);\n  useEffect(()=>window.__mwAttachShade(rootRef.current),[]);')
     # Keep all four statistics pages mounted in a real, finger-driven native scroll lane.
     a=" const [page,setPage]=R.useState(0),[period,setPeriod]=R.useState('7')"
     assert a in pres
