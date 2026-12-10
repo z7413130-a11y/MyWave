@@ -34,6 +34,7 @@ internal val myWaveMenuPatch = bytecodePatch {
     smali=up/'patches/src/main/smali'
     p=smali/'SettingsBridge.smali';s=p.read_text();assert s.count('"spicetify_settings"')==2 and s.count('"Spicetify"')==2
     p.write_text(s.replace('"spicetify_settings"','"mywave_settings"').replace('"spicetify:settings"','"mywave:settings"').replace('"Spicetify"','"MyWave"').replace('"Preferences for installed patches"','"Wave and AI preferences"'))
+    replace(smali/'SettingsBridge.smali','sget-object v4, Lp/k6z;->c:Lp/k6z;','sget-object v4, Lp/sbz;->c:Lp/sbz;')
     p=smali/'Navigator.smali';replace(p,'"spicetify:settings"','"mywave:settings"');replace(p,'Lapp/spicetify/extension/spotify/settings/SpicetifySettingsScreen;->open(Landroid/app/Activity;)V','Lapp/spicetify/extension/spotify/extensions/MyWavePort;->openSettings(Landroid/app/Activity;)V')
     pkg=up/'extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions'
     replace(pkg/'PlayerBridge.java','onCosmos(nativeRouter, InstalledPatches.extensions());','onCosmos(nativeRouter, false);')
@@ -68,7 +69,7 @@ internal val myWaveMenuPatch = bytecodePatch {
     replace(gradle,'description = "Spotify Android customization patches compatible with Morphe"','description = "Standalone MyWave for Spotify Android, built with Morphe"')
     s=gradle.read_text();assert s.count('https://github.com/spicetify/morphe-patches')==2
     gradle.write_text(s.replace('https://github.com/spicetify/morphe-patches','https://github.com/z7413130-a11y/MyWave').replace('author = "Spicetify"','author = "MyWave (includes licensed Spicetify code)"'))
-    replace(up/'gradle.properties','version = 1.4.0','version = 0.7.4')
+    replace(up/'gradle.properties','version = 1.4.0','version = 0.7.5')
     # Verify the only named public patch declaration is MyWave.
     named=[]
     for p in base.rglob('*.kt'):

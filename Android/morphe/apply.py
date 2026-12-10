@@ -18,7 +18,7 @@ reactdom=(react_dir/'react-dom/umd/react-dom.production.min.js').read_text()
 js='\n;\n'.join([react,reactdom,(root/'morphe/android-adapter.js').read_text(),build()])
 css=(root/'desktop-093/style.css').read_text()+'\n'+(root/'morphe/mobile.css').read_text()
 assert '</script' not in js.lower()
-html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.scdn.co https://mosaic.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://seed-mix-image.spotifycdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'"><style>'''+css+'''</style></head><body><div id="mywave-root"></div><section id="mywave-settings-shell" hidden><header><button type="button" aria-label="Назад" onclick="MyWaveAndroid.closeSettings()">‹</button><h1>MyWave</h1></header><div id="mywave-preferences" hidden></div></section><script>'''+js+'''</script></body></html>'''
+html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.scdn.co https://mosaic.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://seed-mix-image.spotifycdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'"><style>'''+css+'''</style></head><body><div id="mywave-root"></div><script>'''+js+'''</script></body></html>'''
 encoded=base64.b64encode(html.encode()).decode()
 chunks=textwrap.wrap(encoded,8000)
 java='package app.spicetify.extension.spotify.extensions;\nfinal class MyWavePage { static String html() { StringBuilder b = new StringBuilder();\n'+''.join('b.append("'+c+'");\n' for c in chunks)+'return new String(android.util.Base64.decode(b.toString(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8); } }\n'
@@ -34,6 +34,7 @@ b=b.replace(marker,marker+'''
 bridge.write_text(b)
 # MyWave settings are exposed directly by standalone.py, not a Spicetify page.
 (pkg/'MyWavePage.java').write_text(java)
+(pkg.parent/'settings'/'MyWaveNativeSettings.java').write_bytes((root/'morphe'/'MyWaveNativeSettings.java').read_bytes())
 # Smali is compiled by upstream assembleNativeSettings and included by settingsPatch.
 patchdir=up/'patches/src/main/kotlin/app/spicetify/patches/spotify/extensions'
 (patchdir/'MyWavePatch.kt').write_text((root/'morphe/MyWavePatch.kt').read_text())

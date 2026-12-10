@@ -14,15 +14,8 @@ def build():
     usage_end=s.index('(function mwUpdates070(){')
     prefs_start=s.index('(function mwSpotifyPreferences726(){')
     app_start=s.index('; (function myWaveSharedPresentation090(){') if '; (function myWaveSharedPresentation090(){' in s else s.index('; (function myWaveSharedPresentation090(){'.replace('; ',';'))
-    pref=s[prefs_start:app_start]
-    a=pref.index(' const path='); b=pref.index(' function element(',a)
-    pref=pref[:a]+''' const isPrefs=()=>!document.getElementById('mywave-preferences').hidden;
- function target(){return {parent:document.getElementById('mywave-preferences'),fallback:true};}
-'''+pref[b:]
-    pref=pref.replace("toggle('localBass','Локальный анализ басов Windows','Windows local bass analyzer');note('Локальный анализ работает только с запущенным помощником Windows.','Local bass analysis requires the Windows helper.');", "toggle('localBass','Реакция на басы Android','Android bass reaction');note('Анализ звука устройства только на открытой странице волны. Android может запросить разрешение на микрофон для Visualizer; микрофон не записывается. При недоступности используется анализ ритма Spotify.','Device output analysis only while the wave page is visible. Android may request microphone permission for Visualizer; no microphone recording. Spotify rhythm analysis is used when unavailable.');action(actions(),'Разрешить анализ басов','Allow bass analysis',()=>window.MyWaveAndroid.requestBassPermission());")
-    pref=pref.replace("if(!write(k,input.checked))input.checked=!!read()[k];","if(!write(k,input.checked))input.checked=!!read()[k];else if(k==='localBass'&&input.checked)window.MyWaveAndroid.requestBassPermission();")
-    a=pref.index("  group('Обновления MyWave'"); b=pref.index('return root;',a)
-    pref=pref[:a]+"  group('Версия MyWave','MyWave version');row('Android','Android').append(element('span','0.7.4 / 0.9.3 AI Beta','mw-prefs-version726'));"+pref[b:]
+    # Settings are native Android views; only the account-scoped transport is JS.
+    pref=(BASE/'morphe/native-preferences.js').read_text()
     pres=s[app_start:s.index('\nconst css090=',app_start)]
     # Remove the whole desktop-only header action group (settings and fullscreen).
     a=pres.index(",h('div',{className:'mw-top-actions070'},topButton724(")
@@ -39,7 +32,7 @@ def build():
     b="        notices085.toasts.length?"
     assert pres.count(b)==1
     pres=pres.replace(b,"        ),\n"+b,1)
-    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.4')
+    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.5')
     # Only mobile gate presentation changes; account-scoped engine remains untouched.
     old_gate="h('main',{className:'mw-root'},h('p',{className:'mw-status'},slow?'Не удалось определить аккаунт. Проверь подключение к Spotify.':'Загрузка профиля Spotify…'))"
     new_gate="h('main',{className:'mw-root mw-mobile-account'},h('h1',null,'Моя волна'),h('p',{role:'status'},slow?'Ожидаем активную сессию Spotify. Проверь вход в аккаунт и подключение.':'Подключение к Spotify…'),slow?h('button',{type:'button',onClick:()=>window.__mwRetryAccount()},'Повторить'):null)"

@@ -8,9 +8,12 @@ up=Path(sys.argv[1]).resolve(); pkg=up/'extensions/extension/src/main/java/app/s
 s=(here.parent/'desktop-093/extension.js').read_text();g=build();a=s.index('(function mwBoot070(){');b=s.index('\n})();',s.index('function init(){if(!window.Spicetify?.Player?.addEventListener)',a))+len('\n})();')
 assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
-for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','mwSpotifyPreferences726','mwMiniDraft090']:
+for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMiniDraft090']:
     assert name in g,name
-assert '0.7.4 / 0.9.3 AI Beta' in g
+assert '0.7.5 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
+assert 'mwSpotifyPreferences726' not in g
+assert 'mywave-settings-shell' not in (here/'apply.py').read_text()
+assert 'Lp/sbz;->c:Lp/sbz;' in (here/'standalone.py').read_text()
 assert "className:'mw-bass-option'" not in g
 assert "topButton724('full'" not in g and "mw-mobile-gear" not in g
 assert "className:'mw-mobile-hero-main'" in g
@@ -32,6 +35,7 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveAccountTest'],check=True)
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveBassSpectrumTest'],check=True)
     subprocess.run(['node',str(here/'test_touch_bass.mjs')],check=True)
+    subprocess.run(['node',str(here/'test_native_preferences.mjs')],check=True)
     subprocess.run(['node',str(here/'test_account_adapter.mjs')],check=True)
     subprocess.run(['node',str(here/'test_mobile_adapter.mjs')],check=True)
     settings=(pkg.parent/'settings'/'SpicetifySettingsScreen.java').read_text()

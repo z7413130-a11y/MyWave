@@ -1,4 +1,4 @@
-# MyWave Android 0.7.4 — Standalone / Mobile refinement
+# MyWave Android 0.7.5 — Standalone / Native preferences
 
 Base: user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
 
@@ -8,7 +8,15 @@ The settings entry is now Spotify Settings → MyWave, directly. Only preference
 
 CI verifies the generated public patch list, DEX package, private dependencies, and archives corresponding modified upstream source. Run `node --test Android/tests/*.test.mjs` and `python Android/morphe/test_desktop_port.py <pinned-upstream>` for local regression tests. Standalone source transform is checked against the exact upstream snapshot. Gradle compilation, actual APK patching and playback have not been verified locally. If stock Home/playback still fails with this bundle, the regression is not explained solely by the removed public Spicetify patch; investigate the remaining common navigation/router hooks or network/authentication via logs. Do not claim a fix before testing the device.
 
-Artifact: MyWave-Android-Morphe-0.7.4-Standalone. In Morphe remove the old MyWave/Spicetify source (do not mix with the official Spicetify source), import the standalone `.mpp`, patch the original APK with MyWave only, then test stock Home and playback before opening Wave.
+Artifact: MyWave-Android-Morphe-0.7.5-Standalone. In Morphe remove the old MyWave/Spicetify source (do not mix with the official Spicetify source), import the standalone `.mpp`, patch the original APK with MyWave only, then test stock Home and playback before opening Wave.
+
+## 0.7.5 changes
+
+- The existing stock Settings root entry retains its original model and renderer; its leading icon now references Spotify's own `Soundwave` (`Lp/sbz;->c`) instead of `Gears`.
+- The MyWave preferences screen is now an Android native view hierarchy, using actual `EncoreListRow`, `EncoreTitleView`, `EncoreSubtitleView`, `EncoreTextView` and `EncoreButton` classes already in Spotify. The list slots are populated through the same stock replacement helper (`p.tus1.t`) used by Encore itself. SwitchCompat and Material TextInputEditText already exist in the APK; sliders and selection dialogs use native Android controls. The page is still presented in a native settings dialog container; it is not a new fully registered stock Compose settings destination.
+- The old HTML settings page is no longer packaged. The retained WebView is a hidden engine/transport only when preferences are open, and returns to the previous Wave frame/scroll when closed. Only settings open from the Spotify settings row; the Wave page itself remains in native navigation.
+- Settings read/write the same account-scoped `my-wave-ui-070` values; the unmodified desktop AI API handles provider configuration, key storage, connection tests and deletion. The API key is never returned in settings snapshots. The Android bass permission action remains available. All 0.7.4 layout/gesture/bass changes are retained. The standalone architecture and native bottom tab/route/Spotify player integration are untouched.
+- Local checks: 23 existing core tests, existing transport/queue/FFT/gesture checks, native settings transport checks with the original AI module and mocked HTTP, 20 read-only ABI checks against the actual supplied APK, Java source syntax and pinned upstream settings icon transform. Gradle compilation, Morphe patching, widget layout and real device behavior remain unverified. Run `python Android/morphe/verify_native_settings.py <original-apk>` to repeat the native widget ABI checks. If native widget construction fails, the screen reports an error rather than silently presenting the old HTML UI.
 
 ## 0.7.4 changes
 

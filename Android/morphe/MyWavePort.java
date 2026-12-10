@@ -122,17 +122,21 @@ public final class MyWavePort {
         if(current.settingsDialog!=null)return;
         android.app.Dialog dialog=new android.app.Dialog(activity,android.R.style.Theme_Material_NoActionBar);
         current.settingsDialog=dialog;
+        current.view.evaluateJavascript("window.__mwNativeScroll=document.getElementById('mywave-root')?.scrollTop||0",null);
         if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);
-        FrameLayout host=new FrameLayout(activity);host.setBackgroundColor(0xff121212);
-        host.addView(current.view,new FrameLayout.LayoutParams(-1,-1));dialog.setContentView(host);
+        final app.spicetify.extension.spotify.settings.MyWaveNativeSettings prefs=new app.spicetify.extension.spotify.settings.MyWaveNativeSettings(activity,dialog,current.view,current.bridge::requestBassPermission);
         dialog.setOnDismissListener(d->{
             if(current.settingsDialog!=dialog)return;
-            current.settingsDialog=null;host.removeView(current.view);current.showSettings(false);
+            prefs.dispose();current.settingsDialog=null;
+            if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);
+            current.view.setAlpha(1f);current.view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);current.showSettings(false);
             FrameLayout previous=current.waveFrame;
             if(previous!=null&&previous.isAttachedToWindow()&&current.view.getParent()==null)
                 previous.addView(current.view,new FrameLayout.LayoutParams(-1,-1));
+            current.view.evaluateJavascript("requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=document.getElementById('mywave-root');if(e)e.scrollTop=window.__mwNativeScroll||0;}))",null);
         });
-        dialog.show();current.showSettings(true);
+        try{dialog.setContentView(prefs.create());current.showSettings(true);dialog.show();prefs.start();}
+        catch(RuntimeException e){android.util.Log.w("MyWave","Native preferences could not open",e);current.settingsDialog=null;prefs.dispose();if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);current.view.setAlpha(1f);current.view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);current.showSettings(false);FrameLayout previous=current.waveFrame;if(previous!=null&&previous.isAttachedToWindow())previous.addView(current.view,new FrameLayout.LayoutParams(-1,-1));Toast.makeText(activity,"MyWave settings could not open",Toast.LENGTH_SHORT).show();}
     }
     private static class Session {
         final WebView view; final Bridge bridge; final MyWaveBass bass; int clearance=176; FrameLayout waveFrame; android.app.Dialog settingsDialog; boolean preferences;
@@ -150,7 +154,7 @@ public final class MyWavePort {
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){String host=r.getUrl().getHost();if("https".equals(r.getUrl().getScheme())&&"GET".equals(r.getMethod())&&host!=null&&(host.equals("i.scdn.co")||host.equals("mosaic.scdn.co")||host.equals("image-cdn-ak.spotifycdn.com")||host.equals("image-cdn-fa.spotifycdn.com")||host.equals("seed-mix-image.spotifycdn.com")))return null;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
             });view.addJavascriptInterface(bridge,"MyWaveAndroid");load();
         }
-        void showSettings(boolean open){if(open)bass.stop();preferences=open;view.evaluateJavascript("if(window.__mwSettings)window.__mwSettings("+open+")",null);}
+        void showSettings(boolean open){if(open)bass.stop();preferences=open;}
         void sendClearance(){view.evaluateJavascript("document.documentElement.style.setProperty('--mw-bottom-clearance','"+clearance+"px')",null);}
         void setClearance(int px){if(clearance!=px){clearance=px;sendClearance();}}
         void load(){bass.stop();view.loadDataWithBaseURL(ORIGIN,MyWavePage.html(),"text/html","UTF-8",null);}

@@ -9,5 +9,5 @@ ctx=vm.createContext({MyWaveAndroid:native,setInterval(){},setTimeout,clearTimeo
 vm.runInContext(src,ctx);await new Promise(r=>setTimeout(r,0));
 await ctx.Spicetify.Platform.RootlistAPI.getContents();await ctx.Spicetify.Platform.PlaylistAPI.getContents('spotify:playlist:123',{limit:12,offset:2});
 assert.deepEqual(calls.slice(-2),[{op:'rootlist',args:{}},{op:'library',args:{uri:'spotify:playlist:123',limit:12,offset:2}}]);
-nodes['mywave-root'].scrollTop=350;ctx.__mwSettings(true);assert.equal(nodes['mywave-root'].hidden,true);assert.equal(nodes['mywave-settings-shell'].hidden,false);nodes['mywave-root'].scrollTop=0;ctx.__mwSettings(false);assert.equal(nodes['mywave-root'].hidden,false);assert.equal(nodes['mywave-root'].scrollTop,350);assert.equal(nodes['mywave-settings-shell'].hidden,true);
-console.log('PASS: native rootlist and playlist requests, settings page separation, scroll restoration');
+nodes['mywave-root'].scrollTop=350;ctx.Spicetify.Platform.History.push('/my-wave');assert.equal(nodes['mywave-root'].scrollTop,350);assert.equal(ctx.Spicetify.Platform.History.location.pathname,'/my-wave');assert.equal(ctx.__mwSettings,undefined);
+console.log('PASS: native rootlist and playlist requests, no HTML preferences route');
