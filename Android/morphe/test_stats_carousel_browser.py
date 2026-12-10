@@ -2,7 +2,8 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 p=Path(__file__).resolve().parent
-css=(p.parent/'desktop-093/style.css').read_text()+(p/'mobile.css').read_text()
+from build_desktop import mobile_styles
+css=mobile_styles()
 gestures=(p/'mobile-gestures.js').read_text()
 chart='<div class="mw-stats-chart712"><div class="mw-stats-chart-scroll712"><div class="mw-stats-bars712" style="grid-template-columns:repeat(30,minmax(0,1fr))">'+''.join('<div class="mw-stats-bar712"><button class="mw-stats-bar-target712"><i style="height:50%"></i></button><small>'+('10.12' if i%5==0 else '')+'</small></div>' for i in range(30))+'</div></div></div>'
 slides=[f'<div class="mw-stats-panel712"><div class="mw-stats-pair712"><button style="height:80px">Today</button><button>All</button></div>{chart}</div>','<div class="mw-stats-panel712">'+''.join(f'<button class="mw-stats-artist712" style="width:100%;height:64px">Artist {i}</button>' for i in range(4))+'</div>','<div class="mw-stats-panel712"><div class="mw-stats-genres712" style="height:260px">Genres</div></div>','<div class="mw-stats-panel712"><div class="mw-stats-openings712" style="height:260px">Discoveries</div></div>']

@@ -1,17 +1,23 @@
 """Local static/executable checks; never claim an Android or network test."""
 from pathlib import Path
 import subprocess,sys,tempfile,hashlib,shutil
-from build_desktop import build
+from build_desktop import build,mobile_styles
 from patch_menus import patch
 here=Path(__file__).resolve().parent
 up=Path(sys.argv[1]).resolve(); pkg=up/'extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions'
 s=(here.parent/'desktop-093/extension.js').read_text();g=build();a=s.index('(function mwBoot070(){');b=s.index('\n})();',s.index('function init(){if(!window.Spicetify?.Player?.addEventListener)',a))+len('\n})();')
 assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
-for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMiniDraft090']:
+for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMobileDraft078']:
     assert name in g,name
-assert '0.7.7 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
+assert '0.7.8 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
 assert 'mwSpotifyPreferences726' not in g
+assert 'mwMiniDraft090' not in g and 'mw-full-footer070' not in g and 'mw-mini-now090' not in g
+assert 'mw-mini-fallback091' not in mobile_styles()
+assert 'ui.intensity' not in g and 'ui.blur' not in g
+assert 'mwVisualEnvelope078' in g and 'mw-mobile-feedback078' in g
+assert 'slider("intensity"' not in (here/'MyWaveNativeSettings.java').read_text()
+assert 'slider("blur"' not in (here/'MyWaveNativeSettings.java').read_text()
 assert 'mywave-settings-shell' not in (here/'apply.py').read_text()
 assert 'Lp/sbz;->c:Lp/sbz;' in (here/'standalone.py').read_text()
 assert "className:'mw-bass-option'" not in g
@@ -43,6 +49,7 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['node',str(here/'test_native_preferences.mjs')],check=True)
     subprocess.run(['node',str(here/'test_account_adapter.mjs')],check=True)
     subprocess.run(['node',str(here/'test_mobile_adapter.mjs')],check=True)
+    subprocess.run(['node',str(here/'test_visual_runtime.mjs')],check=True)
     settings=(pkg.parent/'settings'/'SpicetifySettingsScreen.java').read_text()
     assert settings.count('        if (!any) {\n            TextView empty')==1
     assert 'MyWavePort;->openSettings(Landroid/app/Activity;)V' in (here/'standalone.py').read_text()

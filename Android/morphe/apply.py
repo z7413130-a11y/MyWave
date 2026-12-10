@@ -11,12 +11,12 @@ registry=pkg/'Extensions.java'
 s=registry.read_text()
 assert 'MyWavePort' not in s, 'Use the clean pinned upstream; Wave must not be registered as a playback entry in Settings'
 # Build from the original PC code; the old preview is not packaged.
-from build_desktop import build
+from build_desktop import build, mobile_styles
 react_dir=root/'morphe'/'node_modules'
 react=(react_dir/'react/umd/react.production.min.js').read_text()
 reactdom=(react_dir/'react-dom/umd/react-dom.production.min.js').read_text()
 js='\n;\n'.join([react,reactdom,(root/'morphe/android-adapter.js').read_text(),(root/'morphe/mobile-gestures.js').read_text(),build()])
-css=(root/'desktop-093/style.css').read_text()+'\n'+(root/'morphe/mobile.css').read_text()
+css=mobile_styles()
 assert '</script' not in js.lower()
 html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.scdn.co https://mosaic.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://seed-mix-image.spotifycdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'"><style>'''+css+'''</style></head><body><div id="mywave-root"></div><script>'''+js+'''</script></body></html>'''
 encoded=base64.b64encode(html.encode()).decode()

@@ -1,8 +1,16 @@
-# MyWave Android 0.7.7 — Standalone mobile UI
+# MyWave Android 0.7.8 — Performance & Cleanup
 
-Base: 0.7.6, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
+Base: 0.7.7, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
 
-## Changes
+## 0.7.8 changes
+
+- Raise AI request and notices toward the existing hero controls, including narrow keyboard-sized viewport, with no change to the orb geometry. Preserve vertical scrolling and original notice/input appearance.
+- Keep the last valid cover palette when metadata or image loading is temporarily unavailable; retain the CSS color transitions. The visual envelope no longer resets on track changes, and short playback-state interruptions no longer abruptly brake cloud animation. Idle visual frame work is stopped after the envelope settles; native page visibility and intersection checks pause offscreen motion. These address source-level causes of flicker; physical Android WebView behavior still needs verification.
+- Remove blur and animation intensity sliders, their native UI handlers and accepted preference keys; retain default intensity 70 and blur 60 (previous custom values are ignored on Android). Retain the independent Spotify timing-based rhythm option, not bass analysis.
+- Suppress unchanged visual statistics snapshots, stabilize the UI session interval, avoid repeated synchronous layout measurement for statistics scroll and coalesce native inset updates per animation frame. Keep underlying playback/account/queue polling and algorithms intact.
+- Remove desktop Mini/fullscreen/header presentation branches, unused button/icon helpers and the unreachable desktop profile fallback from the generated JS; exclude sidebar-only CSS and unambiguously unused desktop selector rules from the generated CSS. Preserve the unmodified desktop source snapshot for provenance and the React runtime it requires. The historical preview/test modules are not included in the live patch and are retained for existing tests.
+
+## Retained 0.7.7 behavior
 
 - Settings: native Android controls styled after the supplied Spotify settings reference, using the existing `SpotifyStyle` helper, Spotify font/icon resources where present, 52×32dp Spotify-style switches, outline when off and dark thumb when on, bold section headings, section dividers, and title/description rows. Search in the header filters the actual MyWave settings. AI settings save through the original account-scoped engine; AI actions remain available in AI mode. Settings use the existing full-screen native dialog shell; they are not registered as a stock Compose destination. The existing Soundwave settings entry is unchanged.
 - Wave: remove the branding header completely; enlarge the ring and hero. Left/right touch swipes on the hero call the existing player `next`/`back` commands; vertical scroll and button taps are preserved. No new queue logic.
@@ -13,7 +21,7 @@ Base: 0.7.6, derived from user-confirmed working 0.7.3 Standalone. Target: origi
 
 ## Build and verification
 
-Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.7-Standalone`.
+Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.8-Standalone`.
 
 When updating the repository, remove obsolete files `Android/morphe/MyWaveBass.java`, `MyWaveBassSpectrum.java`, `MyWaveBassSpectrumTest.java`, `verify_pcm_driver.py` and `test_touch_bass.mjs` from that directory. The clean staged upstream build copies only the remaining files.
 

@@ -2,7 +2,8 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 p=Path(__file__).resolve().parent
-css=(p.parent/'desktop-093/style.css').read_text()+(p/'mobile.css').read_text()
+from build_desktop import mobile_styles
+css=mobile_styles()
 js=(p/'mobile-gestures.js').read_text()
 html='<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'+css+'</style><div id="mywave-root"><main class="mw-root"><section class="mw-hero"><div class="mw-orb-stage"><div class="mw-orb"></div></div><div class="mw-center mw-center733"><div class="mw-mobile-hero-main"><h2>Wave</h2><button id="play">Play</button></div></div></section><div class="mw-extras070" style="min-height:1200px;background:#282828">Day</div></main></div><script>'+js+'''\nwindow.skips=[];window.taps=0;let el=document.querySelector('.mw-mobile-hero-main');let p=window.__mwHeroGestureProps(()=>true,d=>window.skips.push(d));for(const [k,v] of Object.entries(p))el.addEventListener(k==='onClickCapture'?'click':k.slice(2).toLowerCase(),v,k==='onClickCapture');document.querySelector('#play').addEventListener('click',()=>window.taps++);window.__mwAttachShade(document.querySelector('main'));</script>'''
 with sync_playwright() as pw:

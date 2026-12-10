@@ -65,15 +65,17 @@ public final class MyWavePort {
         final FrameLayout frame; final Session owner; boolean closed;
         MountedPage(FrameLayout frame,Session owner){this.frame=frame;this.owner=owner;}
         public View view(){return frame;}
-        @Override public void close(){main();if(closed)return;closed=true;if(owner.view.getParent()==frame){frame.removeView(owner.view);}if(owner.waveFrame==frame)owner.waveFrame=null;}
+        @Override public void close(){main();if(closed)return;closed=true;if(owner.view.getParent()==frame){frame.removeView(owner.view);}if(owner.waveFrame==frame){owner.waveFrame=null;owner.sendVisualVisibility();}}
     }
     @SuppressLint("SetJavaScriptEnabled")
     public static MountedPage createPage(Context context){
         main();if(session==null)session=new Session(context.getApplicationContext());
         if(session.settingsDialog!=null)session.settingsDialog.dismiss();
         WebView view=session.view;if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
-        FrameLayout frame=new FrameLayout(context);frame.setBackgroundColor(0xff080809);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));session.waveFrame=frame;session.showSettings(false);
+        FrameLayout frame=new FrameLayout(context);frame.setBackgroundColor(0xff080809);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));session.waveFrame=frame;session.showSettings(false);session.sendVisualVisibility();
         final Session pageSession=session;
+        final String[] barNames={"navigation_bar","now_playing_bar","miniplayer"};
+        final int[] barIds=new int[barNames.length];for(int i=0;i<barNames.length;i++)barIds[i]=context.getResources().getIdentifier(barNames[i],"id",context.getPackageName());
         Runnable insets=()->{
             WindowInsets w=frame.getRootWindowInsets();int[] xy=new int[2];frame.getLocationOnScreen(xy);
             Rect visible=new Rect();frame.getWindowVisibleDisplayFrame(visible);
@@ -87,14 +89,14 @@ public final class MyWavePort {
             boolean mini=false;
             if(frame.getHeight()>0){
                 View root=frame.getRootView();
-                for(String name:new String[]{"navigation_bar","now_playing_bar","miniplayer"}){
-                    int id=context.getResources().getIdentifier(name,"id",context.getPackageName());
+                for(int i=0;i<barIds.length;i++){
+                    int id=barIds[i];
                     View bar=id==0?null:root.findViewById(id);
                     if(bar==null||bar==frame||!bar.isShown()||bar.getHeight()<16*density||bar.getHeight()>230*density)continue;
                     int[] pos=new int[2];bar.getLocationOnScreen(pos);
                     if(pos[1]<xy[1]+frame.getHeight()/2)continue;
                     cutoff=Math.min(cutoff,pos[1]);
-                    if(!name.equals("navigation_bar"))mini=true;
+                    if(i!=0)mini=true;
                 }
                 if(w!=null&&android.os.Build.VERSION.SDK_INT>=30){
                     Rect screen=new Rect();root.getWindowVisibleDisplayFrame(screen);
@@ -105,13 +107,16 @@ public final class MyWavePort {
             if(frame.getPaddingTop()!=top||frame.getPaddingBottom()!=bottom)frame.setPadding(0,top,0,bottom);
             pageSession.setClearance(mini?24:176);
         };
-        frame.setOnApplyWindowInsetsListener((v,w)->{frame.post(insets);return w;});frame.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->insets.run());
-        android.view.ViewTreeObserver.OnGlobalLayoutListener observer=()->{if(frame.isAttachedToWindow())insets.run();};
+        final boolean[] scheduled={false};
+        final Runnable updateInsets=()->{scheduled[0]=false;if(frame.isAttachedToWindow())insets.run();};
+        final Runnable scheduleInsets=()->{if(!scheduled[0]&&frame.isAttachedToWindow()){scheduled[0]=true;frame.postOnAnimation(updateInsets);}};
+        frame.setOnApplyWindowInsetsListener((v,w)->{scheduleInsets.run();return w;});frame.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->scheduleInsets.run());
+        android.view.ViewTreeObserver.OnGlobalLayoutListener observer=()->scheduleInsets.run();
         frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
-            public void onViewAttachedToWindow(View v){v.getViewTreeObserver().addOnGlobalLayoutListener(observer);v.post(insets);}
-            public void onViewDetachedFromWindow(View v){if(v.getViewTreeObserver().isAlive())v.getViewTreeObserver().removeOnGlobalLayoutListener(observer);}
+            public void onViewAttachedToWindow(View v){v.getViewTreeObserver().addOnGlobalLayoutListener(observer);scheduleInsets.run();pageSession.sendVisualVisibility();}
+            public void onViewDetachedFromWindow(View v){if(v.getViewTreeObserver().isAlive())v.getViewTreeObserver().removeOnGlobalLayoutListener(observer);v.removeCallbacks(updateInsets);scheduled[0]=false;if(pageSession.waveFrame==frame)pageSession.setVisualVisibility(false);}
         });
-        frame.post(insets);frame.requestApplyInsets();
+        scheduleInsets.run();frame.requestApplyInsets();
         return new MountedPage(frame,session);
     }
     /** Preferences only. The wave's playback page is never opened from settings. */
@@ -133,10 +138,11 @@ public final class MyWavePort {
             FrameLayout previous=current.waveFrame;
             if(previous!=null&&previous.isAttachedToWindow()&&current.view.getParent()==null)
                 previous.addView(current.view,new FrameLayout.LayoutParams(-1,-1));
+            current.sendVisualVisibility();
             current.view.evaluateJavascript("requestAnimationFrame(()=>requestAnimationFrame(()=>{const e=document.getElementById('mywave-root');if(e)e.scrollTop=window.__mwNativeScroll||0;}))",null);
         });
         try{dialog.setContentView(prefs.create());current.showSettings(true);dialog.show();prefs.start();}
-        catch(RuntimeException e){android.util.Log.w("MyWave","Native preferences could not open",e);current.settingsDialog=null;prefs.dispose();if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);current.view.setAlpha(1f);current.view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);current.showSettings(false);FrameLayout previous=current.waveFrame;if(previous!=null&&previous.isAttachedToWindow())previous.addView(current.view,new FrameLayout.LayoutParams(-1,-1));Toast.makeText(activity,"MyWave settings could not open",Toast.LENGTH_SHORT).show();}
+        catch(RuntimeException e){android.util.Log.w("MyWave","Native preferences could not open",e);current.settingsDialog=null;prefs.dispose();if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);current.view.setAlpha(1f);current.view.setImportantForAccessibility(View.IMPORTANT_FOR_ACCESSIBILITY_AUTO);current.showSettings(false);FrameLayout previous=current.waveFrame;if(previous!=null&&previous.isAttachedToWindow())previous.addView(current.view,new FrameLayout.LayoutParams(-1,-1));current.sendVisualVisibility();Toast.makeText(activity,"MyWave settings could not open",Toast.LENGTH_SHORT).show();}
     }
     private static class Session {
         final WebView view; final Bridge bridge; int clearance=176; FrameLayout waveFrame; android.app.Dialog settingsDialog; boolean preferences;
@@ -146,13 +152,15 @@ public final class MyWavePort {
             view.setOnTouchListener((v,event)->{android.view.ViewParent parent=v.getParent();if(parent!=null){int action=event.getActionMasked();if(action==android.view.MotionEvent.ACTION_DOWN||action==android.view.MotionEvent.ACTION_MOVE)parent.requestDisallowInterceptTouchEvent(true);else if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)parent.requestDisallowInterceptTouchEvent(false);}return false;});
             bridge=new Bridge(this,app);view.setBackgroundColor(0xff080809);view.getSettings().setJavaScriptEnabled(true);view.getSettings().setDomStorageEnabled(true);view.getSettings().setAllowFileAccess(false);view.getSettings().setAllowContentAccess(false);view.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
             view.setWebViewClient(new WebViewClient(){
-                @Override public void onPageFinished(WebView w,String url){showSettings(preferences);sendClearance();}
+                @Override public void onPageFinished(WebView w,String url){showSettings(preferences);sendClearance();sendVisualVisibility();}
                 @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
                 @Override public boolean shouldOverrideUrlLoading(WebView w,String u){return true;}
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){String host=r.getUrl().getHost();if("https".equals(r.getUrl().getScheme())&&"GET".equals(r.getMethod())&&host!=null&&(host.equals("i.scdn.co")||host.equals("mosaic.scdn.co")||host.equals("image-cdn-ak.spotifycdn.com")||host.equals("image-cdn-fa.spotifycdn.com")||host.equals("seed-mix-image.spotifycdn.com")))return null;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
             });view.addJavascriptInterface(bridge,"MyWaveAndroid");load();
         }
-        void showSettings(boolean open){preferences=open;}
+        void showSettings(boolean open){preferences=open;sendVisualVisibility();}
+        void sendVisualVisibility(){boolean visible=!preferences&&waveFrame!=null&&waveFrame.isAttachedToWindow()&&view.getParent()==waveFrame;setVisualVisibility(visible);}
+        void setVisualVisibility(boolean visible){view.evaluateJavascript("window.__mwVisualVisible="+visible+";window.dispatchEvent(new Event('mywave-visual-visibility078'))",null);}
         void sendClearance(){view.evaluateJavascript("document.documentElement.style.setProperty('--mw-bottom-clearance','"+clearance+"px')",null);}
         void setClearance(int px){if(clearance!=px){clearance=px;sendClearance();}}
         void load(){view.loadDataWithBaseURL(ORIGIN,MyWavePage.html(),"text/html","UTF-8",null);}

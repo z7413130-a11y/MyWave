@@ -89,15 +89,74 @@ def build():
     pres=pres.replace("orb.style.setProperty('--mw-bend',(pulse*Math.sin(seconds*2.7)*7).toFixed(2)+'deg');","orb.style.setProperty('--mw-bend','0deg');")
     pres=pres.replace('if(jump)smooth.pulse=0;','// A seek changes the target, not the current envelope.')
     pres=pres.replace("orb.style.setProperty('--mw-ring-thickness7318',(energy*4+pulse*3).toFixed(2)+'%');",'')
-    pre=s[start:profile_end] # original profile exits because mobile adapter already defines it
+    # 0.7.8: remove unused desktop-only presentation paths, retain the original core.
+    pres=pres.replace('function MyWaveGate070({mini=false}={})','function MyWaveGate070()').replace('id,mini}):','id}):')
+    pres=pres.replace('function MyWaveApp({mini=false}={})','function MyWaveApp()').replace('const full=false;const rootRef=useRef(null);','const rootRef=useRef(null);')
+    pres=pres.replace("+(mini?' mw-mini090':'')+(full?' mw-full070':'')",'')
+    a=pres.index("    mini&&now.title?"); b=pres.index("    !full&&h('div',{className:'mw-extras070'}",a)
+    pres=pres[:a]+pres[b:];pres=pres.replace("    !full&&h('div',{className:'mw-extras070'}","    h('div',{className:'mw-extras070'}",1)
+    a=pres.index('  const btn = (type,label');b=pres.index('  const activeWave=',a);pres=pres[:a]+pres[b:]
+    a=pres.index('  const filterList733=');b=pres.index("  return h('main',{ref:rootRef",a);pres=pres[:a]+pres[b:]
+    a=pres.index('function mwRingEnvelope7318(');b=pres.index('// Cover palette:',a);pres=pres[:a]+pres[b:]
+    pres=pres.replace('mwMiniDraft090','mwMobileDraft078')
+    pres=pres.replace('intensity:70,blur:60,','').replace("autoUpdates:false,repo:'',",'').replace(",autoUpdates:false,repo:''",'')
+    pres=pres.replace("function mwUiRead070(){return {...MW_UI_DEFAULT070,...mwRead070('my-wave-ui-070',{})};}","function mwUiRead070(){const saved=mwRead070('my-wave-ui-070',{});return Object.fromEntries(Object.entries(MW_UI_DEFAULT070).map(([k,v])=>[k,saved?.[k]??v]));}")
+    pres=pres.replace(",style:{'--mw-intensity070':ui.intensity/70,'--mw-blur070':ui.blur/60}",'')
+    pres=pres.replace("  const setUI=(k,v)=>setUi(old=>{const n={...old,[k]:v};mwWrite070('my-wave-ui-070',n);return n;});\n",'')
+    pres=pres.replace("  const active = useRef(true);\n",'').replace("  useEffect(() => {active.current = true; return () => {active.current = false;};}, []);\n",'')
+    # Avoid reading/parsing the account's stored preferences on every React render.
+    pres=pres.replace('const init = useRef(read()).current;','const initRef=useRef(null);if(initRef.current===null)initRef.current=read();const init=initRef.current;')
+    # Store fixed visual defaults in CSS; old slider values no longer affect Android.
+    # Keep visual animation and palette state separate from playback/queue state.
+    a=pres.index('  useEffect(()=>{if(!ui.coverColors)');b=pres.index('  const modes =',a)
+    pres=pres[:a]+(BASE/'morphe/visual-hooks.js').read_text()+'\n'+pres[b:]
+    pres=pres.replace('  const [wavePalette,setWavePalette]=useState(MW_DEFAULT_PALETTE);','  const [wavePalette,setWavePalette]=useState(MW_DEFAULT_PALETTE);')
+    pres=pres.replace("  const motionRate=useRef(null);\n  const ringEnvelope7318=useRef({pulse:0,level:0});\n  const audioCache=useRef(new Map());", "  const motionRate=useRef(null);\n  const ringEnvelope7318=useRef({pulse:0,level:0});\n  const audioCache=useRef(new Map());")
+    # Keep the existing cover extractor for other cards. Wave requests retain the last
+    # good palette instead of substituting default colors during a transient failure.
+    pres=pres.replace('function mwLoadCoverPalette(src,onPalette) {','function mwLoadCoverPalette(src,onPalette,keepOnFailure=false) {')
+    pres=pres.replace('if(!src){onPalette(MW_DEFAULT_PALETTE);return ()=>{};}','if(!src){if(!keepOnFailure)onPalette(MW_DEFAULT_PALETTE);return ()=>{};}')
+    pres=pres.replace('onPalette(palette||MW_DEFAULT_PALETTE);','if(palette||!keepOnFailure)onPalette(palette||MW_DEFAULT_PALETTE);')
+    # Snapshot polling stays at the same cadence while the page is visible, but
+    # unchanged snapshots are not re-rendered; session polling has one stable timer.
+    pres=pres.replace("const timer=setInterval(()=>setUsage(window.__myWaveUsage070?.snapshot()||{}),3000);return()=>clearInterval(timer);","return mwVisibleSnapshot078(()=>window.__myWaveUsage070?.snapshot()||{},setUsage,3000);")
+    pres=pres.replace("const timer=setInterval(()=>setDetail(window.__myWaveDetails712?.snapshot()||{}),3000);return()=>clearInterval(timer);","return mwVisibleSnapshot078(()=>window.__myWaveDetails712?.snapshot()||{},setDetail,3000);")
+    a=pres.index('  useEffect(()=>{const timer=setInterval(()=>{setBusy(');b=pres.index('\n',a)
+    pres=pres[:a]+"  useEffect(()=>{const update=()=>{setBusy(!!session.initialBusy);setBatch(session.batch);setPlayMode(session.playMode||'personal');setStyleTitle(session.styleTitle||'');setWaveRunning(session.running);if(session.backgroundMessage===session.message)setMessage(session.message);};update();const timer=setInterval(update,350);return()=>clearInterval(timer);},[session]);"+pres[b:]
+    # No repeated DOM measurements for each scroll event. Layout is measured only
+    # when the lane size changes; current page is updated only when it actually changes.
+    a=pres.index(' const syncStats=e=>');b=pres.index('\n',a)
+    pres=pres[:a]+" const statsPage=R.useRef(0);const syncStats=e=>{const el=e.currentTarget,step=el.clientWidth+12;if(step<=0)return;const best=Math.max(0,Math.min(3,Math.round(el.scrollLeft/step)));if(best!==statsPage.current){statsPage.current=best;setPage(best);}};"+pres[b:]
+    pres=pres.replace("className:'mw-hero '+(waveRunning?", "className:'mw-hero '+((aiVisible083||notices085.toasts.length)&&!settings?'mw-mobile-feedback078 ':'')+(waveRunning?")
+    pres=pres.replace('if(window.__myWaveMini090)return;', 'if(window.__mwAndroidPresentation078)return;window.__mwAndroidPresentation078=true;')
+    # Keep the dormant desktop-only fallback profile implementation out of the bundle.
+    pres=(BASE/'morphe/visual-runtime.js').read_text()+'\n'+pres
+    pre=s[start:s.index('\n',start)] # only locale helper; the Android account bridge is the sole profile implementation
     core=s[profile_end:end]
     assert core.startswith('// MyWave AI') and 'function mwBoot070' in core
-    out=pre+'\n'+core+'\n'+s[shortcut:usage_end]+'\n'+pref+'\n'+pres+'''\nconst mwMiniDraft090=new Map();
+    out=pre+'\n'+core+'\n'+s[shortcut:usage_end]+'\n'+pref+'\n'+pres+'''\nconst mwMobileDraft078=new Map();
 const root=Spicetify.ReactDOM.createRoot(document.getElementById('mywave-root'));
 root.render(Spicetify.React.createElement(MyWaveGate070));
 })();
 '''
     assert s[engine:end] in out
     return out
+def mobile_styles():
+    # The entire tail of 0.9.3 style.css is scoped to the unused right sidebar.
+    # Preserve every common rule and the original desktop source file.
+    css=(BASE/'desktop-093/style.css').read_text()
+    marker='/* 0.9.0 — MyWave Mini. All overrides are scoped to the native right panel. */'
+    assert css.count(marker)==1
+    common=css.split(marker,1)[0]
+    # Drop only rules whose every selector requires a removed desktop component.
+    # Mixed selectors and negated predicates remain untouched.
+    unused=re.compile(r'\.(?:mw-full070|mw-full-footer070|mw-full-buttons070|mw-head|mw-head-wave-icon7313|mw-tag|mw-top-actions070|mw-top-encore724|mw-dialog070|mw-dialog-back070|mw-dialog-body072|mw-dialog-footer072)(?![\w-])')
+    def remove_rule(match):
+        selector=re.sub(r'/\*.*?\*/','',match.group(1),flags=re.S).strip()
+        if selector.startswith('@') or ':not(' in selector or not selector:return match.group(0)
+        return '' if all(unused.search(x) for x in selector.split(',')) else match.group(0)
+    common=re.sub(r'([^{}]+)\{([^{}]*)\}',remove_rule,common)
+    return common+'\n'+(BASE/'morphe/mobile.css').read_text()
+
 if __name__=='__main__':
     print(build(),end='')

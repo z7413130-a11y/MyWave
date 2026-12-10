@@ -4,7 +4,6 @@ import android.app.Activity;
 import android.app.AlertDialog;
 import android.app.Dialog;
 import android.content.Context;
-import android.content.res.ColorStateList;
 import android.graphics.Color;
 import android.os.Handler;
 import android.os.Looper;
@@ -17,7 +16,6 @@ import android.widget.CompoundButton;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.LinearLayout;
-import android.widget.SeekBar;
 import android.widget.TextView;
 import android.widget.Toast;
 import android.widget.Switch;
@@ -170,19 +168,6 @@ public final class MyWaveNativeSettings {
         });
         row(title,description,control,()->{if(control.isEnabled())control.toggle();});
     }
-    private void slider(String key,String title,int fallback){
-        int initial=ui.optInt(key,fallback);TextView value=text(initial+"%",14,false,SpotifyStyle.SUBDUED);
-        row(title,null,value,null);
-        SeekBar slider=new SeekBar(activity);slider.setMax(100);slider.setProgress(initial);
-        slider.setProgressTintList(ColorStateList.valueOf(SpotifyStyle.accent()));slider.setThumbTintList(ColorStateList.valueOf(Color.WHITE));slider.setContentDescription(title);
-        slider.setPadding(dp(16),0,dp(16),0);
-        content.addView(slider,new LinearLayout.LayoutParams(-1,dp(44)));
-        slider.setOnSeekBarChangeListener(new SeekBar.OnSeekBarChangeListener(){
-            public void onStartTrackingTouch(SeekBar s){}
-            public void onProgressChanged(SeekBar s,int progress,boolean user){value.setText(progress+"%");}
-            public void onStopTrackingTouch(SeekBar s){if(pending){s.setProgress(ui.optInt(key,fallback));return;}write(key,s.getProgress(),false);}
-        });
-    }
     private void write(String key,Object value,boolean rebuild){
         if(pending)return;pending=true;String owner=account;
         String encoded=value instanceof String?q((String)value):String.valueOf(value);
@@ -250,7 +235,6 @@ public final class MyWaveNativeSettings {
         toggle("transitions",tr("Плавные переходы цветов","Smooth color transitions"),tr("Плавно менять цвета при переключении треков.","Blend colors when changing tracks."),true);
         toggle("cardMotion",tr("Анимации карточек","Card animations"),tr("Использовать анимации в подборках MyWave.","Animate MyWave recommendation cards."),true);
         toggle("performance",tr("Режим производительности","Performance mode"),tr("Отключить движение облаков и реакцию на ритм.","Disable cloud motion and rhythm reaction."),false);
-        slider("intensity",tr("Интенсивность анимации","Animation intensity"),70);slider("blur",tr("Сила размытия","Blur strength"),60);
         group(tr("Главная страница MyWave","MyWave home"));
         toggle("showGenres",tr("Показывать жанры","Show genres"),tr("Отображать подборки по жанрам.","Show genre recommendations."),true);
         toggle("showArtists",tr("Показывать исполнителей","Show artists"),tr("Отображать волны в стиле любимых исполнителей.","Show waves inspired by favorite artists."),true);
@@ -258,6 +242,6 @@ public final class MyWaveNativeSettings {
         group(tr("Язык и профиль","Language and profile"));
         row(tr("Язык интерфейса","Interface language"),en()?"English":"Русский",null,()->choose(tr("Язык интерфейса","Interface language"),new String[]{"Русский","English"},en()?1:0,i->write("locale",i==0?"ru":"en",true)));
         note(tr("Настройки и статистика разделены по аккаунтам Spotify.","Settings and statistics are separated by Spotify account."));
-        group(tr("Версия MyWave","MyWave version"));row("Android","0.7.7 / 0.9.3 AI Beta",null,null);
+        group(tr("Версия MyWave","MyWave version"));row("Android","0.7.8 / 0.9.3 AI Beta",null,null);
     }
 }
