@@ -34,4 +34,4 @@ for src in sorted((root/'morphe/nativebridge').glob('*.smali')):
     dest.write_bytes(src.read_bytes())
 assert registry.read_text() == s
 assert 'MyWave' not in (pkg/'ActivityTracker.java').read_text()
-print('MyWave native model, route, Fragment and resources wired into independently selectable Morphe patch')
+print('MyWave native model, route, Fragment and stock label wired into independently selectable Morphe patch')

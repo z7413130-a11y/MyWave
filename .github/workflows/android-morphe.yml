@@ -55,14 +55,15 @@ jobs:
                   assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
                   dex = z.read('classes.dex')
                   assert b'MyWavePatchKt' in dex and b'MyWave' in dex, 'Independent MyWave patch missing'
+                  assert b'mywave_navigation' not in dex and b'mywave.xml' not in dex, 'Obsolete MyWave resource patch'
                   native = z.read('extensions/settings.dex')
                   assert native.startswith(b'dex\n'), 'Invalid native bridge DEX'
-                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave']:
+                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave', b'resolveLabel']:
                       assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
                   extension = z.read('extensions/spotify.mpe')
                   assert b'MyWavePort;' in extension, 'Missing MyWave content bridge'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: native tabs, route, Fragment and content bridge verified')
+                  print(f'{f.name}: native tabs, route, Fragment, content bridge and stock label resolver verified')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -84,7 +85,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.6.0
+          name: MyWave-Android-Morphe-0.6.1
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/LICENSE

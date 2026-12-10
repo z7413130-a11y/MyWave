@@ -7,7 +7,6 @@ import app.morphe.patcher.extensions.InstructionExtensions.replaceInstruction
 import app.morphe.patcher.patch.BytecodePatchContext
 import app.morphe.patcher.patch.PatchException
 import app.morphe.patcher.patch.bytecodePatch
-import app.morphe.patcher.patch.resourcePatch
 import app.morphe.patcher.util.proxy.mutableTypes.MutableMethod
 import app.morphe.patcher.util.smali.ExternalLabel
 import app.spicetify.patches.spotify.spotifyCompatibility
@@ -16,47 +15,14 @@ import com.android.tools.smali.dexlib2.iface.instruction.ReferenceInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.OneRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.TwoRegisterInstruction
 import com.android.tools.smali.dexlib2.iface.instruction.RegisterRangeInstruction
-import javax.xml.parsers.DocumentBuilderFactory
+import com.android.tools.smali.dexlib2.iface.instruction.FiveRegisterInstruction
 
 private const val BRIDGE = "Lapp/spicetify/extension/spotify/extensions/nativebridge/"
 private const val TABS = BRIDGE + "MyWaveNativeTabs;"
 private const val ROUTE = BRIDGE + "MyWaveRouteRegistrar;"
-private const val LABEL = "mywave_navigation"
-private var labelId: Int? = null
 
 private fun requireAbi(ok: Boolean, reason: String) {
     if (!ok) throw PatchException("MyWave requires Spotify 9.2.4.2644 (148916300): $reason")
-}
-
-private val myWaveResourcesPatch = resourcePatch {
-    execute {
-        val publicXml = get("res/values/public.xml")
-        requireAbi(publicXml.isFile, "missing decoded resource table")
-        val doc = DocumentBuilderFactory.newInstance().newDocumentBuilder().parse(publicXml)
-        val entries = doc.getElementsByTagName("public")
-        val ids = (0 until entries.length).mapNotNull { i ->
-            val entry = entries.item(i) as org.w3c.dom.Element
-            if (entry.getAttribute("type") != "string") null else {
-                requireAbi(entry.getAttribute("name") != LABEL, "duplicate MyWave resource")
-                entry.getAttribute("id").removePrefix("0x").toLong(16)
-            }
-        }
-        requireAbi(ids.isNotEmpty(), "no native string resource IDs")
-        val type = ids.first() and 0xffff0000L
-        requireAbi(ids.all { (it and 0xffff0000L) == type }, "ambiguous string resource type")
-        val next = ids.maxOrNull()!! + 1
-        requireAbi((next and 0xffff0000L) == type, "string resource ID space exhausted")
-        labelId = next.toInt()
-        val publicText = publicXml.readText()
-        requireAbi(publicText.count { it == '<' } > 0 && publicText.contains("</resources>"), "invalid resource XML")
-        publicXml.writeText(publicText.replace("</resources>", "    <public type=\"string\" name=\"$LABEL\" id=\"0x${next.toString(16)}\" />\n</resources>"))
-        for ((dir, title) in listOf("values" to "Wave", "values-ru" to "Волна")) {
-            val file = get("res/$dir/mywave.xml")
-            requireAbi(!file.exists(), "MyWave resource already exists")
-            file.parentFile.mkdirs()
-            file.writeText("<?xml version=\"1.0\" encoding=\"utf-8\"?>\n<resources><string name=\"$LABEL\">$title</string></resources>\n")
-        }
-    }
 }
 
 private fun BytecodePatchContext.exact(owner: String, name: String, params: List<String>, result: String, registers: Int): MutableMethod {
@@ -79,10 +45,18 @@ val myWavePatch = bytecodePatch(
     default = false,
 ) {
     compatibleWith(spotifyCompatibility)
-    dependsOn(extensionsPatch, myWaveResourcesPatch)
+    dependsOn(extensionsPatch)
     execute {
-        val id = labelId ?: throw PatchException("MyWave: string resource patch was not executed")
-        mutableClassDefBy(TABS).methods.single { it.name == "label" }.replaceInstruction(0, "const v0, 0x${id.toUInt().toString(16)}")
+        // The APK already defines string/mixing_transition_wave (0x7f121cfb).
+        // Do not create resource XML or allocate IDs: Morphe 2.8.2 rejected that in 0.6.0.
+        // Use the stock Compose string resolver for every tab; localize the reused label only
+        // at the native bottom-tab label call site (the mixing UI is not modified).
+        val tabLabel = exact("Lp/oeq0;", "b", listOf("Lp/h9i1;", "Lp/xzo0;", "Lp/nvk;", "I", "I"), "V", 27)
+        val labelCall = tabLabel.anchor(Opcode.INVOKE_STATIC, "Lp/rji;->Y(Lp/nvk;I)Ljava/lang/String;")
+        val labelRegs = tabLabel.implementation!!.instructions[labelCall] as FiveRegisterInstruction
+        requireAbi(labelRegs.registerCount == 2 && labelRegs.registerC == 0 && labelRegs.registerD == 6, "native label resolver registers changed")
+        requireAbi((tabLabel.implementation!!.instructions[labelCall - 1] as? ReferenceInstruction)?.reference.toString() == "Lp/oeq0;->e:I", "native label field changed")
+        tabLabel.replaceInstruction(labelCall, "invoke-static {v0, v6}, $TABS->resolveLabel(Lp/nvk;I)Ljava/lang/String;")
 
         // The native enum has six existing constants. Append, never replace/re-number them.
         val identity = exact("Lp/pgq0;", "<clinit>", emptyList(), "V", 8)

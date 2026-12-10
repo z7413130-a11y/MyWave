@@ -1,11 +1,29 @@
 .class public final Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveNativeTabs;
 .super Ljava/lang/Object;
 
-# Patched at patch time with the actual resource ID allocated in public.xml.
+# Existing stock string/mixing_transition_wave in Spotify 9.2.4.2644.
 .method public static label()I
     .locals 1
-    const v0, 0x0
+    const v0, 0x7f121cfb
     return v0
+.end method
+
+# Used only by the bottom-navigation label renderer; stock tabs use the exact same resolver.
+# The original mixing screen keeps its original translation (Вейв).
+.method public static resolveLabel(Lp/nvk;I)Ljava/lang/String;
+    .locals 2
+    invoke-static {p0, p1}, Lp/rji;->Y(Lp/nvk;I)Ljava/lang/String;
+    move-result-object v0
+    invoke-static {}, Lapp/spicetify/extension/spotify/extensions/nativebridge/MyWaveNativeTabs;->label()I
+    move-result v1
+    if-ne p1, v1, :stock
+    const-string v1, "Вейв"
+    invoke-virtual {v1, v0}, Ljava/lang/String;->equals(Ljava/lang/Object;)Z
+    move-result v1
+    if-eqz v1, :stock
+    const-string v0, "Волна"
+    :stock
+    return-object v0
 .end method
 
 .method public static isWave(Ljava/lang/String;)Z

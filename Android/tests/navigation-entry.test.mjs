@@ -13,7 +13,7 @@ test('Native model is injected before rendering and shares the original feature 
 test('Native route and screen are included by the actual build, with no settings entry',()=>{
   const patch=read('MyWavePatch.kt'),apply=read('apply.py'),page=read('MyWavePort.java');
   assert.match(patch,/name = "MyWave"/);assert.match(patch,/default = false/);
-  assert.match(patch,/dependsOn\(extensionsPatch, myWaveResourcesPatch\)/);
+  assert.match(patch,/dependsOn\(extensionsPatch\)/);
   assert.match(patch,/Lp\/mlh;.*"<init>"/);assert.match(patch,/onlyMine/);
   assert.match(patch,/Lp\/ggp0;/);assert.match(patch,/isWaveIntent/);
   assert.match(apply,/nativebridge.*glob\('\*\.smali'\)/);assert.doesNotMatch(apply,/registry\.write_text|tracker\.write_text|InstalledPatches\.myWave/);
@@ -21,4 +21,15 @@ test('Native route and screen are included by the actual build, with no settings
   assert.match(read('nativebridge/MyWaveFragment.smali'),/MyWavePort;->createPage/);
   assert.match(read('nativebridge/MyWaveFragment.smali'),/MountedPage;->close/);
   assert.doesNotMatch(page,/new Dialog|extends Port|void onSwitch/);
+});
+
+test('Native Wave label reuses verified stock resource; no new XML declaration',()=>{
+  const patch=read('MyWavePatch.kt'),native=read('nativebridge/MyWaveNativeTabs.smali');
+  assert.doesNotMatch(patch,/myWaveResourcesPatch|mywave_navigation|public\.xml|resourcePatch|writeText\(/);
+  assert.match(native,/const v0, 0x7f121cfb/);
+  assert.match(patch,/Lp\/oeq0;.*"b"/);
+  assert.match(patch,/resolveLabel\(Lp\/nvk;I\)Ljava\/lang\/String;/);
+  assert.match(native,/Lp\/rji;->Y\(Lp\/nvk;I\)Ljava\/lang\/String;/);
+  assert.match(native,/if-ne p1, v1, :stock/);
+  assert.match(native,/"Вейв"/);assert.match(native,/"Волна"/);
 });
