@@ -1,3 +1,25 @@
+# MyWave Android 0.7.1 — native session and stock-screen isolation
+
+Base: Android 0.7.0 / desktop 0.9.3 AI Beta. Target remains Spotify 9.2.4.2644 (148916300).
+
+## Changes
+
+- Account identification no longer waits for the external Web API `/v1/me`. The MyWave-only patch observes the canonical username returned by the existing authenticated `NativeSession.getCanonicalUsername()` call in Spotify's user-directory service (`p.w5m1`), then clears it on that service's shutdown. No authentication is altered, no token is exported, no dummy user is fabricated. A connected native router and the observed active account are both required. The account lifecycle revision and router identity guard requests and isolate persisted profile data. Other Spotify Web API calls still use the real session and may fail if unavailable.
+- The mobile gate now presents a visible, centered connection status and retry action when there is no verified session, instead of a clipped line. The native page's top padding uses the real window inset, visible window frame, cutout and a status-bar-height fallback. The original full desktop presentation appears only once an account is available, so no fake account data or profile writes are introduced.
+- The upstream bundle previously enabled several unrelated optional patches by default, including Home pins and Home/Browse section filtering. Their defaults are now off; the Spicetify extensions dependency is still applied when selecting MyWave. **Reset Morphe selections and select only MyWave** (automatic dependencies are expected). Old selection preferences may survive a source update. No extra Home, Library, ad, theme or Premium changes should be selected for this test.
+- Native Wave tab and route implementation is retained. The cause of the stock Home/Library content failure has not been conclusively isolated. There is no claim that removing optional modifications fixes a backend/network/authentication failure or a defect in the shared navigation. Device comparison is required if the failure remains.
+- The desktop engine, recommendation, AI and queue logic and desktop source files are unchanged.
+
+## Verification
+
+23 existing Node tests, the JVM queue codec and account lifecycle tests, a mocked JavaScript native-account adapter test, exact original APK identity ABI check, JS syntax and desktop byte containment checks passed locally. The account ABI can be checked with `python Android/morphe/verify_account.py <original.apk>`. These are not a compiled MPP or a device test. Gradle/Morphe patching and actual Home, Library, Wave and playback behavior must still be verified.
+
+## Build
+
+Use `.github/workflows/android-morphe.yml`, artifact `MyWave-Android-Morphe-0.7.1`. Install only MyWave and its dependencies. Test stock Home and Library before opening Wave, then Wave and back to Home/Library, sign-out/in or switch-account, and playback. If stock screens still fail, compare an original APK and Spicetify-only APK on the same connection and collect logs rather than inventing additional patches.
+
+## Previous version architecture and limits
+
 # MyWave Android 0.7.0 — desktop-source port (build candidate)
 
 Target: Spotify 9.2.4.2644 (148916300), ARM64, Morphe patcher 2.8.2, Spicetify Android 1.4.0 pinned to `81dd47540b02b4c02ffb2588392048e9322d1c5e`. Native navigation and the stock label resource are retained from 0.6.1 (the user's screenshot confirmed the Wave tab and page opened). The old 200-track live-preview HTML is no longer packaged.

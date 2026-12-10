@@ -2,6 +2,7 @@ package app.spicetify.extension.spotify.extensions;
 
 import android.annotation.SuppressLint;
 import android.content.Context;
+import android.graphics.Rect;
 import android.os.Looper;
 import android.view.View;
 import android.view.ViewGroup;
@@ -64,7 +65,14 @@ public final class MyWavePort {
         main();if(session==null)session=new Session(context.getApplicationContext());
         WebView view=session.view;if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
         FrameLayout frame=new FrameLayout(context);frame.setBackgroundColor(0xff080809);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));
-        Runnable insets=()->{WindowInsets w=frame.getRootWindowInsets();if(w==null)return;int[] xy=new int[2];frame.getLocationOnScreen(xy);int top=Math.max(0,w.getSystemWindowInsetTop()-xy[1]);if(frame.getPaddingTop()!=top)frame.setPadding(0,top,0,0);};
+        Runnable insets=()->{
+            WindowInsets w=frame.getRootWindowInsets();int[] xy=new int[2];frame.getLocationOnScreen(xy);
+            Rect visible=new Rect();frame.getWindowVisibleDisplayFrame(visible);
+            int boundary=Math.max(0,visible.top);
+            if(w!=null){if(android.os.Build.VERSION.SDK_INT>=30)boundary=Math.max(boundary,w.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()|WindowInsets.Type.displayCutout()).top);else boundary=Math.max(boundary,w.getStableInsetTop());}
+            if(boundary==0){int res=context.getResources().getIdentifier("status_bar_height","dimen","android");if(res!=0)boundary=context.getResources().getDimensionPixelSize(res);}
+            int top=Math.max(0,boundary-xy[1]);if(frame.getPaddingTop()!=top)frame.setPadding(0,top,0,0);
+        };
         frame.setOnApplyWindowInsetsListener((v,w)->{frame.post(insets);return w;});frame.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->insets.run());frame.post(insets);frame.requestApplyInsets();
         return new MountedPage(frame,session);
     }
@@ -90,11 +98,11 @@ public final class MyWavePort {
             if(id==null||!id.matches("[0-9]{1,16}")||json==null||json.length()>300000)return;long generation=epoch;
             (op.equals("state")||op.equals("play")||op.equals("pause")||op.equals("resume")||op.equals("next")||op.equals("back")||op.equals("add")||op.equals("remove")?PLAYER:IO).execute(()->{
                 JSONObject result=new JSONObject();try{JSONObject args=new JSONObject(json);String router=identity();if(router.isEmpty()||generation!=epoch)throw new IllegalStateException("Spotify disconnected");
-                    boolean profile=op.equals("get")&&args.optString("url").equals("https://api.spotify.com/v1/me");if(!profile&&!router.equals(verifiedRouter))throw new IllegalStateException("Spotify account not verified");
+                    boolean profile=op.equals("profile");if(!profile&&!router.equals(verifiedRouter))throw new IllegalStateException("Spotify account not verified");
                     Object value=run(op,args,router);if(!router.equals(identity())||generation!=epoch)throw new IllegalStateException("Spotify session changed");if(profile&&value instanceof JSONObject&&!((JSONObject)value).optString("id").isEmpty())verifiedRouter=router;
                     result.put("ok",true).put("value",value==null?JSONObject.NULL:value);
-                }catch(Exception e){try{result.put("ok",false).put("error",safe(e));}catch(Exception ignored){}}
-                String script="window.__mwReply("+JSONObject.quote(id)+","+JSONObject.quote(result.toString())+")";session.view.post(()->{if(generation==epoch)session.view.evaluateJavascript(script,null);});
+                }catch(Exception e){android.util.Log.w("MyWave", "Bridge operation "+op+": "+safe(e));try{result.put("ok",false).put("error",safe(e));}catch(Exception ignored){}}
+                String script="window.__mwReply("+JSONObject.quote(id)+","+JSONObject.quote(result.toString())+")";new android.os.Handler(Looper.getMainLooper()).post(()->{if(generation==epoch)session.view.evaluateJavascript(script,null);});
             });
         }
         private String safe(Exception e){String m=e.getMessage();if(m!=null&&(m.startsWith("Spotify ")||m.startsWith("Queue ")||m.startsWith("HTTP ")||m.startsWith("Unsupported ")))return m.substring(0,Math.min(m.length(),180));return "Spotify bridge: "+e.getClass().getSimpleName();}
@@ -127,13 +135,13 @@ public final class MyWavePort {
         private void command(String r,String method,byte[] body)throws Exception{LibraryRead.checkPlayed(Esperanto.parseResult(ask(r,Esperanto.CONTEXT_PLAYER,method,body,false)));}
         private String track(String u){if(u==null||!u.matches(TRACK))throw new IllegalArgumentException("Unsupported track URI");return u;}
         private Object run(String op,JSONObject a,String r)throws Exception{
-            switch(op){case "seed":return takeSeed(r);case "get":return cosmos(r,a.getString("url"));case "library":return library(r,a);case "state":return state(r);case "http":return http(a);case "play":command(r,"Play",Esperanto.playContext(track(a.getString("uri")),null));break;case "pause":command(r,"Pause",Esperanto.resumeHere());break;case "resume":command(r,"Resume",Esperanto.resumeHere());break;case "next":command(r,"SkipNext",Esperanto.skipNext());break;case "back":command(r,"SkipPrev",new byte[0]);break;
+            switch(op){case "profile": {String user=MyWaveAccount.username();check(r);if(user.isEmpty())throw new IllegalStateException("Spotify account not ready");return new JSONObject().put("id",user);}case "seed":return takeSeed(r);case "get":return cosmos(r,a.getString("url"));case "library":return library(r,a);case "state":return state(r);case "http":return http(a);case "play":command(r,"Play",Esperanto.playContext(track(a.getString("uri")),null));break;case "pause":command(r,"Pause",Esperanto.resumeHere());break;case "resume":command(r,"Resume",Esperanto.resumeHere());break;case "next":command(r,"SkipNext",Esperanto.skipNext());break;case "back":command(r,"SkipPrev",new byte[0]);break;
                 case "add": {JSONArray items=a.getJSONArray("items");if(items.length()>30)throw new IllegalArgumentException();Esperanto.PlayerState s=Esperanto.parseState(snapshot(r));if(!s.noPlayNext.isEmpty()||!s.noQueueView.isEmpty())throw new IllegalStateException("Spotify queue restricted");for(int i=0;i<items.length();i++)command(r,"AddToQueue",MyWaveQueue.add(track(items.getJSONObject(i).getString("uri"))));break;}
                 case "remove":{JSONArray items=a.getJSONArray("items");Set<String> keys=new HashSet<>();for(int i=0;i<items.length();i++){JSONObject x=items.getJSONObject(i);String uid=x.getString("uid");if(uid.isEmpty())throw new IllegalArgumentException();keys.add(track(x.getString("uri"))+"\n"+uid);}byte[] raw=snapshot(r);if(!Esperanto.parseState(raw).noQueueView.isEmpty())throw new IllegalStateException("Spotify queue restricted");byte[] request=MyWaveQueue.parse(raw).remove(keys);if(request!=null)command(r,"SetQueue",request);break;}
                 default:throw new IllegalArgumentException("Unsupported bridge operation");}return true;
         }
         private JSONObject http(JSONObject a)throws Exception{
-            URL u=new URL(a.getString("url"));String host=u.getHost(),method=a.optString("method","GET"),path=u.getPath();boolean loop=host.equals("localhost")||host.equals("127.0.0.1")||host.equals("[::1]");boolean post=method.equals("POST")&&path.endsWith("/chat/completions");boolean mb=method.equals("GET")&&host.equals("musicbrainz.org")&&path.startsWith("/ws/2/");if(u.getUserInfo()!=null||!(u.getProtocol().equals("https")||u.getProtocol().equals("http")&&loop)||!post&&!mb)throw new IllegalArgumentException("Unsupported HTTP endpoint");HttpURLConnection c=(HttpURLConnection)u.openConnection();try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(18000);c.setRequestMethod(method);c.setRequestProperty("Accept","application/json");if(mb)c.setRequestProperty("User-Agent","MyWave/0.7.0 (Android)");if(post){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");JSONObject h=a.optJSONObject("headers");String auth=h==null?"":h.optString("authorization");if(auth.startsWith("Bearer "))c.setRequestProperty("Authorization",auth);byte[] b=a.getString("body").getBytes(StandardCharsets.UTF_8);try(java.io.OutputStream out=c.getOutputStream()){out.write(b);}}int status=c.getResponseCode();InputStream input=status>=400?c.getErrorStream():c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream();if(input!=null)try(InputStream in=input){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>4000000)throw new IllegalStateException("HTTP response too large");out.write(buf,0,n);}}return new JSONObject().put("status",status).put("body",new String(out.toByteArray(),StandardCharsets.UTF_8));}finally{c.disconnect();}
+            URL u=new URL(a.getString("url"));String host=u.getHost(),method=a.optString("method","GET"),path=u.getPath();boolean loop=host.equals("localhost")||host.equals("127.0.0.1")||host.equals("[::1]");boolean post=method.equals("POST")&&path.endsWith("/chat/completions");boolean mb=method.equals("GET")&&host.equals("musicbrainz.org")&&path.startsWith("/ws/2/");if(u.getUserInfo()!=null||!(u.getProtocol().equals("https")||u.getProtocol().equals("http")&&loop)||!post&&!mb)throw new IllegalArgumentException("Unsupported HTTP endpoint");HttpURLConnection c=(HttpURLConnection)u.openConnection();try{c.setInstanceFollowRedirects(false);c.setConnectTimeout(12000);c.setReadTimeout(18000);c.setRequestMethod(method);c.setRequestProperty("Accept","application/json");if(mb)c.setRequestProperty("User-Agent","MyWave/0.7.1 (Android)");if(post){c.setDoOutput(true);c.setRequestProperty("Content-Type","application/json");JSONObject h=a.optJSONObject("headers");String auth=h==null?"":h.optString("authorization");if(auth.startsWith("Bearer "))c.setRequestProperty("Authorization",auth);byte[] b=a.getString("body").getBytes(StandardCharsets.UTF_8);try(java.io.OutputStream out=c.getOutputStream()){out.write(b);}}int status=c.getResponseCode();InputStream input=status>=400?c.getErrorStream():c.getInputStream();ByteArrayOutputStream out=new ByteArrayOutputStream();if(input!=null)try(InputStream in=input){byte[] buf=new byte[8192];int n;while((n=in.read(buf))!=-1){if(out.size()+n>4000000)throw new IllegalStateException("HTTP response too large");out.write(buf,0,n);}}return new JSONObject().put("status",status).put("body",new String(out.toByteArray(),StandardCharsets.UTF_8));}finally{c.disconnect();}
         }
     }
 }

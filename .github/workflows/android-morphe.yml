@@ -1,4 +1,4 @@
-name: MyWave Android - Desktop port
+name: MyWave Android - Session and stock screens
 on:
   workflow_dispatch:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test original desktop source and queue wire adapter
+      - name: Test desktop source, queue adapter and native session
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -61,6 +61,7 @@ jobs:
                   assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
                   dex = z.read('classes.dex')
                   assert b'MyWavePatchKt' in dex and b'MyWave' in dex, 'Independent MyWave patch missing'
+                  assert b'MyWaveAccount;' in dex and b'getCanonicalUsername' in dex, 'Native account lifecycle hook missing'
                   assert b'mywave_navigation' not in dex and b'mywave.xml' not in dex, 'Obsolete MyWave resource patch'
                   native = z.read('extensions/settings.dex')
                   assert native.startswith(b'dex\n'), 'Invalid native bridge DEX'
@@ -68,10 +69,11 @@ jobs:
                       assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
                   extension = z.read('extensions/spotify.mpe')
                   assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
-                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'myWaveIdentity', b'mywave_seed']:
+                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed']:
                       assert symbol in extension, f'Missing {symbol!r} in the Spotify extension'
+                  assert b'https://api.spotify.com/v1/me\x00' not in extension, 'Obsolete bridge profile gate'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: Desktop Port, queue bridge and native navigation verified')
+                  print(f'{f.name}: Desktop Port, queue bridge, native navigation and account hook verified')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -82,7 +84,7 @@ jobs:
           root=Path('upstream')
           files=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0'))-{''}
           pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
-          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java'])
+          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java','MyWaveAccount.java'])
           files.update(str(f.relative_to(root)) for f in (root/'patches/src/main/smali').glob('MyWave*.smali'))
           files.add('patches/src/main/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatch.kt')
           files.add('patches/src/test/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatchTest.kt')
@@ -96,7 +98,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.0
+          name: MyWave-Android-Morphe-0.7.1
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/LICENSE

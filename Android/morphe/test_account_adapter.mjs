@@ -1,0 +1,18 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+let r='', name='', requests=[], reloads=0, intervals=[], values=new Map();
+let ctx;
+const native={identity:()=>r,request(id,op,args){requests.push(op);assert.equal(op,'profile');queueMicrotask(()=>ctx.__mwReply(id,JSON.stringify({ok:true,value:{id:name}})));},reload(){reloads++;},notify(){}};
+ctx=vm.createContext({MyWaveAndroid:native,setInterval(fn,ms){intervals.push({fn,ms});},setTimeout,clearTimeout,localStorage:{getItem:k=>values.get(k)??null,setItem:(k,v)=>values.set(k,v),removeItem:k=>values.delete(k)},Map,Set,console});
+ctx.window=ctx;
+vm.runInContext(src,ctx);
+assert.equal(ctx.__myWaveProfile070.ready,false); assert.equal(requests.length,0);
+r='router:1';name='alice';await ctx.__mwRetryAccount();
+assert.equal(ctx.__myWaveProfile070.ready,true); assert.equal(ctx.__myWaveProfile070.id,'alice');
+ctx.__myWaveProfile070.setItem('test','old');assert.equal(ctx.__myWaveProfile070.getItem('test'),'old');
+await ctx.__mwRetryAccount(); assert.deepEqual(requests,['profile']);
+r='';await ctx.__mwRetryAccount();assert.equal(ctx.__myWaveProfile070.ready,false);assert.equal(ctx.__myWaveProfile070.getItem('test'),null);
+r='router:2';name='bob';await ctx.__mwRetryAccount();assert.equal(reloads,1);assert.equal(ctx.__myWaveProfile070.ready,false);assert.throws(()=>ctx.__myWaveProfile070.setItem('test','bad'));
+console.log('PASS: native profile instead of REST /me, reconnect, single request, account storage isolation');

@@ -22,14 +22,14 @@ html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="v
 encoded=base64.b64encode(html.encode()).decode()
 chunks=textwrap.wrap(encoded,8000)
 java='package app.spicetify.extension.spotify.extensions;\nfinal class MyWavePage { static String html() { StringBuilder b = new StringBuilder();\n'+''.join('b.append("'+c+'");\n' for c in chunks)+'return new String(android.util.Base64.decode(b.toString(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8); } }\n'
-for name in ['MyWavePort.java','MyWaveQueue.java']:
+for name in ['MyWavePort.java','MyWaveQueue.java','MyWaveAccount.java']:
     (pkg/name).write_bytes((root/'morphe'/name).read_bytes())
 bridge=pkg/'PlayerBridge.java'
 b=bridge.read_text(); marker='    private PlayerBridge() {}'
 assert b.count(marker)==1 and 'myWaveIdentity' not in b
 b=b.replace(marker,marker+'''
     // Opaque identity changes with the actual native router. No Spotify token exposed.
-    static String myWaveIdentity() { CosmosRouter current = router; return current == null || destroyed(current) ? "" : Integer.toHexString(System.identityHashCode(current)); }
+    static String myWaveIdentity() { CosmosRouter current = router; return current == null || destroyed(current) ? "" : MyWaveAccount.identity(Integer.toHexString(System.identityHashCode(current))); }
 ''')
 bridge.write_text(b)
 from patch_menus import patch as patch_menus
@@ -38,6 +38,15 @@ patch_menus(pkg/'ExtensionMenus.java')
 # Smali is compiled by upstream assembleNativeSettings and included by settingsPatch.
 patchdir=up/'patches/src/main/kotlin/app/spicetify/patches/spotify/extensions'
 (patchdir/'MyWavePatch.kt').write_text((root/'morphe/MyWavePatch.kt').read_text())
+# Do not install unrelated stock-screen modifications by default. They remain optional.
+for rel in ['ads/BrandAdsPatch.kt','ads/PlayerAdCardsPatch.kt','home/HomePinsPatch.kt',
+            'navigation/PremiumTabPatch.kt','theme/ThemePatch.kt','privacy/SharingLinksPatch.kt',
+            'extensions/ExtensionsPatch.kt']:
+    f=patchdir.parent/rel
+    code=f.read_text()
+    assert code.count('default = true,')==1, rel
+    f.write_text(code.replace('default = true,','default = false,'))
+
 patchtests=up/'patches/src/test/kotlin/app/spicetify/patches/spotify/extensions'
 patchtests.mkdir(parents=True,exist_ok=True)
 (patchtests/'MyWavePatchTest.kt').write_text((root/'morphe/MyWavePatchTest.kt').read_text())

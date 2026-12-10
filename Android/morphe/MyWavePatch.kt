@@ -47,6 +47,17 @@ val myWavePatch = bytecodePatch(
     compatibleWith(spotifyCompatibility)
     dependsOn(extensionsPatch)
     execute {
+        // Observe Spotify's own already-authenticated account scope. The native call and all
+        // its original arguments/results remain intact. The same scope clears on shutdown.
+        val account = "Lapp/spicetify/extension/spotify/extensions/MyWaveAccount;"
+        val userDirectory = exact("Lp/w5m1;", "<init>", listOf("Lp/p0a1;", "Lcom/spotify/appstorage/userdirectory/UserDirectoryCachePaths;"), "V", 5)
+        val userRead = userDirectory.anchor(Opcode.INVOKE_VIRTUAL, "Lcom/spotify/connectivity/auth/NativeSession;->getCanonicalUsername()Ljava/lang/String;")
+        val userResult = userDirectory.implementation!!.instructions[userRead + 1]
+        requireAbi(userResult.opcode == Opcode.MOVE_RESULT_OBJECT && (userResult as OneRegisterInstruction).registerA == 3, "native account result changed")
+        userDirectory.addInstructions(userRead + 2, "invoke-static {p0, v3}, $account->capture(Ljava/lang/Object;Ljava/lang/String;)V")
+        val userShutdown = exact("Lp/w5m1;", "shutdown", emptyList(), "V", 1)
+        userShutdown.addInstructions(0, "invoke-static {p0}, $account->clear(Ljava/lang/Object;)V")
+
         // The APK already defines string/mixing_transition_wave (0x7f121cfb).
         // Do not create resource XML or allocate IDs: Morphe 2.8.2 rejected that in 0.6.0.
         // Use the stock Compose string resolver for every tab; localize the reused label only
