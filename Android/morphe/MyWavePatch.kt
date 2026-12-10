@@ -47,6 +47,15 @@ val myWavePatch = bytecodePatch(
     compatibleWith(spotifyCompatibility)
     dependsOn(myWaveMenuPatch)
     execute {
+        // Read only the accepted PCM in Spotify's local playback driver. Keep the original write
+        // arguments, result, buffer position and exceptions via an exact static delegate.
+        val audio = exact("Lcom/spotify/playbacknative/AudioDriver;", "write", listOf("[B", "I"), "I", 8)
+        val audioCall = audio.anchor(Opcode.INVOKE_VIRTUAL, "Landroid/media/AudioTrack;->write(Ljava/nio/ByteBuffer;II)I")
+        val audioRegs = audio.implementation!!.instructions[audioCall] as FiveRegisterInstruction
+        requireAbi(audioRegs.registerCount == 4 && audioRegs.registerC == 0 && audioRegs.registerD == 6 && audioRegs.registerE == 7 && audioRegs.registerF == 1, "PCM write registers changed")
+        requireAbi(audio.implementation!!.instructions[audioCall + 1].opcode == Opcode.MOVE_RESULT, "PCM write result changed")
+        audio.replaceInstruction(audioCall, "invoke-static {v0, v6, v7, v1}, Lapp/spicetify/extension/spotify/extensions/MyWaveBass;->write(Landroid/media/AudioTrack;Ljava/nio/ByteBuffer;II)I")
+
         // Observe Spotify's own already-authenticated account scope. The native call and all
         // its original arguments/results remain intact. The same scope clears on shutdown.
         val account = "Lapp/spicetify/extension/spotify/extensions/MyWaveAccount;"

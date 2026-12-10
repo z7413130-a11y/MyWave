@@ -32,7 +32,7 @@ def build():
     b="        notices085.toasts.length?"
     assert pres.count(b)==1
     pres=pres.replace(b,"        ),\n"+b,1)
-    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.5')
+    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.6')
     # Only mobile gate presentation changes; account-scoped engine remains untouched.
     old_gate="h('main',{className:'mw-root'},h('p',{className:'mw-status'},slow?'Не удалось определить аккаунт. Проверь подключение к Spotify.':'Загрузка профиля Spotify…'))"
     new_gate="h('main',{className:'mw-root mw-mobile-account'},h('h1',null,'Моя волна'),h('p',{role:'status'},slow?'Ожидаем активную сессию Spotify. Проверь вход в аккаунт и подключение.':'Подключение к Spotify…'),slow?h('button',{type:'button',onClick:()=>window.__mwRetryAccount()},'Повторить'):null)"
@@ -42,7 +42,7 @@ def build():
     old="h('label',{className:'mw-bass-option'},h('input',{type:'checkbox',checked:bassLocal,tabIndex:settings?0:-1,onChange:e=>setBassLocal(e.target.checked)}),' Реакция на басы (локальный помощник Windows)'),"
     assert old in pres
     pres=pres.replace(old,'').replace("const bassLocal=ui.localBass,setBassLocal=v=>setUI('localBass',v);",'const bassLocal=ui.localBass;')
-    # Native bass samples are delivered as scalar FFT-derived values, never raw audio.
+    # Native PCM analysis emits only band energy; retain the PC timeline fallback.
     a=pres.index('    function connect(){',pres.index('let alive=true, frame=0, last=0'))
     b=pres.index('    function tick(ts){',a)
     pres=pres[:a]+"""    let nativeBeat=0;
@@ -50,20 +50,34 @@ def build():
 """+pres[b:]
     pres=pres.replace('      if(bassLocal&&retryAt&&ts>=retryAt){retryAt=0;connect();}', '''      if(bassLocal&&ts-nativeBeat>800){nativeBeat=ts;window.MyWaveAndroid.bassLease(!document.hidden);}
       if(bassLocal){const v=window.__mwAndroidBass;if(v&&performance.now()-v.at<350){bass=v.level;bassAt=v.at;}else bassAt=-Infinity;}''')
-    pres=pres.replace('Басы · локальный звук Windows','Басы · звук Android').replace('Локальный звук недоступен · свободное движение','Анализ басов Android недоступен · свободное движение')
+    pres=pres.replace('Басы · локальный звук Windows','Басы · PCM Spotify').replace('Локальный звук недоступен · свободное движение','PCM недоступен · свободное движение')
     pres=pres.replace('alive=false;cancelAnimationFrame(frame);if(socket){socket.onclose=socket.onmessage=socket.onerror=null;try{socket.close();}catch(_){}}','alive=false;cancelAnimationFrame(frame);if(bassLocal)window.MyWaveAndroid.bassLease(false);')
-    # Keep React state and chart intact; touch gesture only changes existing page state.
+    # Keep all four statistics pages mounted in a real, finger-driven native scroll lane.
     a=" const [page,setPage]=R.useState(0),[period,setPeriod]=R.useState('7')"
     assert a in pres
     b=pres.index('\n',pres.index(a))
     pres=pres[:b]+"""
- const touch=R.useRef(null),suppress=R.useRef(0);
- const startSwipe=e=>{if(e.touches.length!==1){touch.current=null;return;}const t=e.touches[0],chart=e.target.closest?.('.mw-stats-chart-scroll712');touch.current={x:t.clientX,y:t.clientY,id:t.identifier,at:Date.now(),chart};};
- const endSwipe=e=>{const a=touch.current;touch.current=null;if(!a)return;const t=Array.from(e.changedTouches).find(x=>x.identifier===a.id);if(!t)return;const d=window.__mwStatsSwipe(a,t,Date.now());if(d){suppress.current=Date.now()+350;setPage(v=>Math.max(0,Math.min(3,v+d)));}};
+ const statsLane=R.useRef(null);
+ const moveStats=i=>{const el=statsLane.current;if(!el)return;const child=el.children[Math.max(0,Math.min(3,i))];if(child)el.scrollTo({left:child.offsetLeft-el.children[0].offsetLeft,behavior:window.matchMedia?.('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});};
+ const syncStats=e=>{const el=e.currentTarget,base=el.children[0]?.offsetLeft||0;let best=0,dist=Infinity;Array.from(el.children).forEach((child,i)=>{const d=Math.abs(child.offsetLeft-base-el.scrollLeft);if(d<dist){best=i;dist=d;}});setPage(best);};
 """+pres[b:]
-    a="className:'mw-feature070 mw-stats712','aria-label':tr('Музыкальная статистика','Listening statistics')"
-    assert a in pres
-    pres=pres.replace(a,a+",onTouchStart:startSwipe,onTouchEnd:endSwipe,onTouchCancel:()=>{touch.current=null;},onClickCapture:e=>{if(Date.now()<suppress.current){e.preventDefault();e.stopPropagation();}}",1)
+    a=pres.index(' let panel;\n if(page===0)')
+    b=pres.index("\n return h('section',{className:'mw-feature070 mw-stats712'",a)
+    panels=pres[a:b].replace(' let panel;\n if(page===0)',' const panels=[0,1,2,3].map(index=>{let panel;\n if(index===0)').replace('else if(page===1)','else if(index===1)').replace('else if(page===2)','else if(index===2)')
+    pres=pres[:a]+panels+'\n return panel;});'+pres[b:]
+    a="()=>setPage(v=>Math.max(0,v-1))";b="()=>setPage(v=>Math.min(3,v+1))"
+    assert a in pres and b in pres
+    pres=pres.replace(a,'()=>moveStats(page-1)',1).replace(b,'()=>moveStats(page+1)',1)
+    old="h('div',{className:'mw-stats-panel712',key:page},panel)"
+    new="h('div',{className:'mw-mobile-stats-lane',ref:statsLane,onScroll:syncStats,tabIndex:0},...panels.map((panel,i)=>h('div',{className:'mw-mobile-stats-slide',key:i,'aria-label':names[i]},h('div',{className:'mw-stats-panel712'},panel))))"
+    assert pres.count(old)==1
+    pres=pres.replace(old,new,1)
+    # Smooth a continuously rendered ring. Do not rotate or resize it in response to bass.
+    pres=pres.replace('smooth=mwRingEnvelope7318(smooth,target,dt);',"smooth={pulse:smooth.pulse+(target.pulse-smooth.pulse)*(1-Math.exp(-dt/(target.pulse>smooth.pulse?.085:.30))),level:smooth.level+(target.level-smooth.level)*(1-Math.exp(-dt/(target.level>smooth.level?.18:.65)))};")
+    pres=pres.replace('if(ts-last<31)return; // ~30 updates/s, no React re-render per frame','if(ts-last<15)return; // frame-synchronized interpolation, no React re-render per frame')
+    pres=pres.replace("orb.style.setProperty('--mw-bend',(pulse*Math.sin(seconds*2.7)*7).toFixed(2)+'deg');","orb.style.setProperty('--mw-bend','0deg');")
+    pres=pres.replace('if(jump)smooth.pulse=0;','// A seek changes the target, not the current envelope.')
+    pres=pres.replace("orb.style.setProperty('--mw-ring-thickness7318',(energy*4+pulse*3).toFixed(2)+'%');",'')
     pre=s[start:profile_end] # original profile exits because mobile adapter already defines it
     core=s[profile_end:end]
     assert core.startswith('// MyWave AI') and 'function mwBoot070' in core

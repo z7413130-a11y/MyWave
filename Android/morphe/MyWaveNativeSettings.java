@@ -32,7 +32,6 @@ public final class MyWaveNativeSettings {
     private final Activity activity;
     private final Dialog dialog;
     private final WebView engine;
-    private final Runnable requestBass;
     private final Handler handler=new Handler(Looper.getMainLooper());
     private final LinearLayout content;
     private final String[] providerIds={"openai","deepseek","gemini","groq","openrouter","local","custom"};
@@ -42,8 +41,8 @@ public final class MyWaveNativeSettings {
     private TextView status;
     private Button saveButton,clearButton,testButton;
 
-    public MyWaveNativeSettings(Activity activity, Dialog dialog, WebView engine, Runnable requestBass){
-        this.activity=activity;this.dialog=dialog;this.engine=engine;this.requestBass=requestBass;
+    public MyWaveNativeSettings(Activity activity, Dialog dialog, WebView engine){
+        this.activity=activity;this.dialog=dialog;this.engine=engine;
         content=SpotifyStyle.column(activity);
         content.setPadding(dp(16),dp(8),dp(16),dp(20));
         renderLoading();
@@ -159,7 +158,6 @@ public final class MyWaveNativeSettings {
             eval("set("+q(owner)+","+q(key)+","+checked+")",r->{pending=false;if(!owner.equals(account))return;
                 if(!r.optBoolean("ok")||!ready(r)){toast(r.optString("error",tr("Не удалось сохранить","Could not save")));refresh(r);render();return;}
                 ui=copy(r.optJSONObject("ui"));button.setEnabled(true);
-                if(key.equals("localBass")&&checked)requestBass.run();
             });
         });
         row(title,null,control,()->{if(control.isEnabled())control.toggle();});
@@ -250,8 +248,7 @@ public final class MyWaveNativeSettings {
         group(tr("Оформление и анимация","Appearance and animation"));
         toggle("coverColors",tr("Цвета из обложки","Album cover colors"),true);toggle("bass",tr("Реакция на музыку","Music reaction"),true);
         toggle("localBass",tr("Реакция на басы Android","Android bass reaction"),false);
-        note(tr("Visualizer анализирует выход звука только на открытой странице волны. Android может запросить разрешение на микрофон; микрофон не записывается.","Visualizer analyzes device output only on the visible Wave page. Android may request microphone permission; the microphone is not recorded."));
-        row(tr("Разрешить анализ басов","Allow bass analysis"),null,null,requestBass);
+        note(tr("Анализирует низкие частоты музыки при локальном воспроизведении Spotify без доступа к микрофону. Если PCM недоступен, останется обычная анимация.","Analyzes bass from local Spotify playback without microphone access. If PCM is unavailable, the normal animation remains."));
         toggle("transitions",tr("Плавные переходы цветов","Smooth color transitions"),true);toggle("cardMotion",tr("Анимации карточек","Card animations"),true);toggle("performance",tr("Режим производительности","Performance mode"),false);
         note(tr("Режим снижает нагрузку: движение облака и аудиоанализ отключены.","Reduces load by disabling cloud motion and audio analysis."));
         slider("intensity",tr("Интенсивность анимации","Animation intensity"),70);slider("blur",tr("Сила размытия","Blur strength"),60);
@@ -260,6 +257,6 @@ public final class MyWaveNativeSettings {
         group(tr("Язык и профиль","Language and profile"));
         row(tr("Язык интерфейса","Interface language"),en()?"English":"Русский",null,()->choose(tr("Язык интерфейса","Interface language"),new String[]{"Русский","English"},en()?1:0,i->write("locale",i==0?"ru":"en",true)));
         note(tr("Настройки и статистика разделены по аккаунтам Spotify.","Settings and statistics are separated by Spotify account."));
-        group(tr("Версия MyWave","MyWave version"));row("Android","0.7.5 / 0.9.3 AI Beta",null,null);
+        group(tr("Версия MyWave","MyWave version"));row("Android","0.7.6 / 0.9.3 AI Beta",null,null);
     }
 }

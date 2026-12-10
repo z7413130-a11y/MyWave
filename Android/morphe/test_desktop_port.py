@@ -10,7 +10,7 @@ assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
 for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMiniDraft090']:
     assert name in g,name
-assert '0.7.5 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
+assert '0.7.6 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
 assert 'mwSpotifyPreferences726' not in g
 assert 'mywave-settings-shell' not in (here/'apply.py').read_text()
 assert 'Lp/sbz;->c:Lp/sbz;' in (here/'standalone.py').read_text()

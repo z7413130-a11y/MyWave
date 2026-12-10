@@ -124,7 +124,7 @@ public final class MyWavePort {
         current.settingsDialog=dialog;
         current.view.evaluateJavascript("window.__mwNativeScroll=document.getElementById('mywave-root')?.scrollTop||0",null);
         if(current.view.getParent() instanceof ViewGroup)((ViewGroup)current.view.getParent()).removeView(current.view);
-        final app.spicetify.extension.spotify.settings.MyWaveNativeSettings prefs=new app.spicetify.extension.spotify.settings.MyWaveNativeSettings(activity,dialog,current.view,current.bridge::requestBassPermission);
+        final app.spicetify.extension.spotify.settings.MyWaveNativeSettings prefs=new app.spicetify.extension.spotify.settings.MyWaveNativeSettings(activity,dialog,current.view);
         dialog.setOnDismissListener(d->{
             if(current.settingsDialog!=dialog)return;
             prefs.dispose();current.settingsDialog=null;
@@ -163,15 +163,6 @@ public final class MyWavePort {
         final Session session; final Context app; volatile String verifiedRouter=""; volatile long epoch;
         Bridge(Session session,Context app){this.session=session;this.app=app;}
         @JavascriptInterface public void bassLease(boolean active){new android.os.Handler(Looper.getMainLooper()).post(()->session.bass.lease(active));}
-        @JavascriptInterface public void requestBassPermission(){new android.os.Handler(Looper.getMainLooper()).post(()->{
-            if(!session.preferences||session.settingsDialog==null||!session.settingsDialog.isShowing())return;
-            android.app.Activity a=ActivityTracker.resumed();if(a==null||a.isFinishing())return;
-            if(a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)return;
-            boolean ru="ru".equals(java.util.Locale.getDefault().getLanguage());
-            new android.app.AlertDialog.Builder(a).setTitle(ru?"Реакция на басы":"Bass reaction")
-                .setMessage(ru?"Android Visualizer анализирует общий выход звука устройства. Микрофон не записывается. Анализ работает только на открытой странице волны.":"Android Visualizer analyzes device audio output, not microphone recordings, only while the wave page is visible.")
-                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},0x4d57)).show();
-        });}
         @JavascriptInterface public void closeSettings(){session.view.post(()->{if(session.settingsDialog!=null)session.settingsDialog.dismiss();});}
         @JavascriptInterface public String identity(){return PlayerBridge.myWaveIdentity();}
         @JavascriptInterface public void reload(){session.view.post(()->{epoch++;verifiedRouter="";session.load();});}

@@ -1,4 +1,4 @@
-# MyWave Android 0.7.5 — Standalone / Native preferences
+# MyWave Android 0.7.6 — Standalone / PCM bass and statistics carousel
 
 Base: user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
 
@@ -8,14 +8,20 @@ The settings entry is now Spotify Settings → MyWave, directly. Only preference
 
 CI verifies the generated public patch list, DEX package, private dependencies, and archives corresponding modified upstream source. Run `node --test Android/tests/*.test.mjs` and `python Android/morphe/test_desktop_port.py <pinned-upstream>` for local regression tests. Standalone source transform is checked against the exact upstream snapshot. Gradle compilation, actual APK patching and playback have not been verified locally. If stock Home/playback still fails with this bundle, the regression is not explained solely by the removed public Spicetify patch; investigate the remaining common navigation/router hooks or network/authentication via logs. Do not claim a fix before testing the device.
 
-Artifact: MyWave-Android-Morphe-0.7.5-Standalone. In Morphe remove the old MyWave/Spicetify source (do not mix with the official Spicetify source), import the standalone `.mpp`, patch the original APK with MyWave only, then test stock Home and playback before opening Wave.
+Artifact: MyWave-Android-Morphe-0.7.6-Standalone. In Morphe remove the old MyWave/Spicetify source (do not mix with the official Spicetify source), import the standalone `.mpp`, patch the original APK with MyWave only, then test stock Home and playback before opening Wave.
+
+## 0.7.6 changes
+
+- Replaced Visualizer with read-only PCM sampling on the verified `AudioDriver.write([BI)I` call. No MyWave microphone request. See `verify_pcm_driver.py` for the exact APK ABI checks.
+- Replaced discrete statistics swipe with a native horizontal scroll-snap carousel. `test_stats_carousel_browser.py` is an optional mobile Chromium fixture test, not an Android device test.
+- No change to desktop recommendation/AI/queue core, Spotify navigation, or standalone dependency policy. Local core, native transport, synthetic PCM and browser fixture tests passed; the Morphe bundle and on-device audio remain unverified.
 
 ## 0.7.5 changes
 
 - The existing stock Settings root entry retains its original model and renderer; its leading icon now references Spotify's own `Soundwave` (`Lp/sbz;->c`) instead of `Gears`.
 - The MyWave preferences screen is now an Android native view hierarchy, using actual `EncoreListRow`, `EncoreTitleView`, `EncoreSubtitleView`, `EncoreTextView` and `EncoreButton` classes already in Spotify. The list slots are populated through the same stock replacement helper (`p.tus1.t`) used by Encore itself. SwitchCompat and Material TextInputEditText already exist in the APK; sliders and selection dialogs use native Android controls. The page is still presented in a native settings dialog container; it is not a new fully registered stock Compose settings destination.
 - The old HTML settings page is no longer packaged. The retained WebView is a hidden engine/transport only when preferences are open, and returns to the previous Wave frame/scroll when closed. Only settings open from the Spotify settings row; the Wave page itself remains in native navigation.
-- Settings read/write the same account-scoped `my-wave-ui-070` values; the unmodified desktop AI API handles provider configuration, key storage, connection tests and deletion. The API key is never returned in settings snapshots. The Android bass permission action remains available. All 0.7.4 layout/gesture/bass changes are retained. The standalone architecture and native bottom tab/route/Spotify player integration are untouched.
+- Settings read/write the same account-scoped `my-wave-ui-070` values; the unmodified desktop AI API handles provider configuration, key storage, connection tests and deletion. The API key is never returned in settings snapshots. The obsolete Android bass permission action was removed in 0.7.6. All unrelated 0.7.4 layout changes are retained; bass and stats gestures were replaced in 0.7.6. The standalone architecture and native bottom tab/route/Spotify player integration are untouched.
 - Local checks: 23 existing core tests, existing transport/queue/FFT/gesture checks, native settings transport checks with the original AI module and mocked HTTP, 20 read-only ABI checks against the actual supplied APK, Java source syntax and pinned upstream settings icon transform. Gradle compilation, Morphe patching, widget layout and real device behavior remain unverified. Run `python Android/morphe/verify_native_settings.py <original-apk>` to repeat the native widget ABI checks. If native widget construction fails, the screen reports an error rather than silently presenting the old HTML UI.
 
 ## 0.7.4 changes
@@ -23,7 +29,8 @@ Artifact: MyWave-Android-Morphe-0.7.5-Standalone. In Morphe remove the old MyWav
 - Native overlay bounds are inspected at layout changes. The WebView is inset above recognized mini-player/navigation views; when the mini-player cannot be identified, a conservative 176 CSS px scroll reserve is kept. Actual bounds on HONOR are not yet verified.
 - The existing four statistics pages switch via horizontal finger gestures, without hijacking vertical scrolling or a horizontally scrollable activity graph. The original statistics calculations are unchanged.
 - The expanded filter panel is closer to its trigger without moving the orb stage. No filter behavior changed.
-- In Spotify Settings → MyWave → Appearance and animation, enable Android bass reaction. The native Visualizer uses device output mix session 0 (not microphone samples), requiring RECORD_AUDIO and MODIFY_AUDIO_SETTINGS; the original APK contains these permissions. No recording, raw data retention or network upload. Only scalar bass-band amplitude is passed to the existing ring envelope. Capture stops when the Wave is hidden, paused, disabled or detached. If unavailable, existing Spotify beat analysis or free animation remains; device-wide output may contain other apps and some offload/remote playback paths do not expose usable FFT. On-device capture is not verified.
+- Enable Android bass reaction in Spotify Settings → MyWave → Appearance and animation. In 0.7.6, the exact local Spotify AudioDriver.write([BI)I AudioTrack call delegates to the original write, preserves its arguments/result/position and only observes accepted PCM. Bounded PCM copies are analyzed on a worker, not retained or transmitted. No microphone permission is requested by MyWave. PCM 16-bit/float only; remote/offload/other output paths may not supply PCM. If no sample is available, the existing Spotify timeline (rhythm, not bass) or free movement is used. On-device hook timing, audio driver process and playback remain unverified.
+- 0.7.6 statistics: four mounted pages in a horizontal CSS scroll-snap carousel with native drag and momentum. Current section indicator follows the scroll. Fixed ring silhouette and slower attack/release remove bass-induced rotation and scaling.
 - Desktop source, AI, queue and native navigation are unchanged; standalone only. Tests exercise FFT math, gesture decisions and existing source/transport checks. Build and actual device validation are separate.
 
 ## Prior 0.7.2 documentation (historical)

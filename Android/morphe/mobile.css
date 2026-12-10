@@ -17,7 +17,11 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 #mywave-root .mw-extras070{margin-top:24px!important}
 #mywave-root .mw-status085{margin:6px auto 10px!important;white-space:normal;height:auto;min-height:24px}
 #mywave-root .mw-status-text085{white-space:normal;overflow-wrap:anywhere}
+
+
 #mywave-root .mw-top-actions070{display:none!important}
+
+
 
 /* 0.7.4: native mini-player overlap is measured by the host. A conservative
    scroll reserve remains when the host cannot identify its overlay views. */
@@ -25,5 +29,16 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 #mywave-root{scroll-padding-bottom:var(--mw-bottom-clearance,176px)}
 #mywave-root .mw-mobile-hero-main.mw-mobile-tune-open{height:calc(var(--mw-hero-height)/2 + 70px);justify-content:flex-end;padding-bottom:0}
 #mywave-root .mw-tune-panel734.is-open734{margin-top:10px!important}
-#mywave-root .mw-stats712{touch-action:pan-y;min-width:0}
+#mywave-root .mw-stats712{touch-action:pan-x pan-y;min-width:0}
 #mywave-root .mw-stats-chart-scroll712{touch-action:pan-x pan-y;overscroll-behavior-x:contain}
+
+/* 0.7.6: real horizontal carousel, with all pages remaining mounted. */
+#mywave-root .mw-mobile-stats-lane{display:flex;position:relative;min-width:0;width:100%;gap:12px;overflow-x:auto;overflow-y:hidden;scroll-snap-type:x mandatory;overscroll-behavior-x:contain;touch-action:pan-x pan-y;scrollbar-width:none;align-items:flex-start;-webkit-overflow-scrolling:touch}
+#mywave-root .mw-mobile-stats-lane::-webkit-scrollbar{display:none}
+#mywave-root .mw-mobile-stats-slide{flex:0 0 100%;min-width:0;max-width:100%;box-sizing:border-box;scroll-snap-align:start;scroll-snap-stop:always}
+#mywave-root .mw-mobile-stats-slide .mw-stats-panel712{animation:none!important;min-height:0}
+/* Stable ring silhouette: only subtle luminance follows measured bass. Keep the cloud phase. */
+#mywave-root .mw-root .mw-orb-stage .mw-orb{transform:translate(-50%,-50%)!important;opacity:calc(.58 + .17 * var(--mw-ring-energy7318,0) + .18 * var(--mw-pulse,0));will-change:opacity;mask-image:radial-gradient(circle closest-side at center,#0002 0%,#0002 12%,#0003 25%,#0006 39%,#000a 51%,#000e 63%,#000 73%,#000c 82%,#0006 92%,transparent 100%);-webkit-mask-image:radial-gradient(circle closest-side at center,#0002 0%,#0002 12%,#0003 25%,#0006 39%,#000a 51%,#000e 63%,#000 73%,#000c 82%,#0006 92%,transparent 100%)}
+#mywave-root .mw-root .mw-orb-stage .mw-orb::before{opacity:calc(.26 + .24 * var(--mw-pulse,0));will-change:opacity}
+#mywave-root .mw-root.mw-performance070 .mw-orb-stage .mw-orb,#mywave-root .mw-root .mw-orb-stage .mw-orb.mw-ring-static7318{opacity:.68}
+@media(prefers-reduced-motion:reduce){#mywave-root .mw-root .mw-orb-stage .mw-orb{opacity:.68!important;transition:none!important}#mywave-root .mw-root .mw-orb-stage .mw-orb::before{opacity:.26!important}}
