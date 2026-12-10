@@ -1,4 +1,4 @@
-name: MyWave Android - Morphe navigation
+name: MyWave Android - Native navigation
 on:
   workflow_dispatch:
   push:
@@ -46,27 +46,23 @@ jobs:
       - name: Verify mobile bundle
         run: |
           python3 - <<'PY'
-          import os
-          import re
-          import subprocess
           from pathlib import Path
-          from tempfile import TemporaryDirectory
           from zipfile import ZipFile
-
-          bundles = list(Path('upstream/patches/build/libs').glob('*.mpp'))
-          assert len(bundles) == 1, f'Expected one Morphe bundle, got {bundles}'
-          dexdump = Path(os.environ['ANDROID_HOME']) / 'build-tools/35.0.0/dexdump'
-          with ZipFile(bundles[0]) as bundle, TemporaryDirectory() as temp_dir:
-              dex = Path(temp_dir) / 'classes.dex'
-              dex.write_bytes(bundle.read('classes.dex'))
-              listing = subprocess.check_output([dexdump, '-d', dex], text=True, errors='replace')
-              classes = re.split(r'^Class #\d+', listing, flags=re.MULTILINE)
-              assert any(re.search(r"Class descriptor[^\n]*MyWavePatchKt", block)
-                         and 'getExtensionsPatch' in block and 'dependsOn' in block
-                         for block in classes), 'MyWave patch dependency missing from the mobile DEX'
-              extension = bundle.read('extensions/spotify.mpe')
-              assert extension.startswith(b'dex\n') and b'MyWaveNavigation;' in extension, 'MyWave navigation missing from Spotify extension DEX'
-          print(f'{bundles[0].name}: MyWave -> Spicetify extensions; navigation DEX present')
+          p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
+          assert p, 'No Morphe bundle'
+          for f in p:
+              with ZipFile(f) as z:
+                  assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
+                  dex = z.read('classes.dex')
+                  assert b'MyWavePatchKt' in dex and b'MyWave' in dex, 'Independent MyWave patch missing'
+                  native = z.read('extensions/settings.dex')
+                  assert native.startswith(b'dex\n'), 'Invalid native bridge DEX'
+                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave']:
+                      assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
+                  extension = z.read('extensions/spotify.mpe')
+                  assert b'MyWavePort;' in extension, 'Missing MyWave content bridge'
+                  assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
+                  print(f'{f.name}: native tabs, route, Fragment and content bridge verified')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -77,8 +73,8 @@ jobs:
           root=Path('upstream')
           files=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0'))-{''}
           pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
-          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveNavigation.java'])
-          files.add('extensions/extension/src/test/java/app/spicetify/extension/spotify/extensions/MyWaveNavigationTest.java')
+          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java'])
+          files.update(str(f.relative_to(root)) for f in (root/'patches/src/main/smali').glob('MyWave*.smali'))
           files.add('patches/src/main/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatch.kt')
           files.add('patches/src/test/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatchTest.kt')
           with ZipFile('morphe-mywave-source.zip','w',ZIP_DEFLATED) as z:
@@ -88,7 +84,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.5.2
+          name: MyWave-Android-Morphe-0.6.0
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/LICENSE

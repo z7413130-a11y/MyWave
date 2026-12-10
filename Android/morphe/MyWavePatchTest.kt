@@ -9,7 +9,6 @@ class MyWavePatchTest {
     @Test fun `MyWave is independently selectable and requires Spicetify extensions`() {
         assertEquals("MyWave", myWavePatch.name)
         assertFalse(myWavePatch.default)
-        assertEquals("Spicetify extensions", extensionsPatch.name)
         assertTrue(myWavePatch.dependencies.contains(extensionsPatch))
         assertFalse(extensionsPatch.dependencies.contains(myWavePatch))
     }

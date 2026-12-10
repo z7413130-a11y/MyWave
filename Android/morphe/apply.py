@@ -21,26 +21,17 @@ chunks=textwrap.wrap(encoded,8000)
 java='package app.spicetify.extension.spotify.extensions;\nfinal class MyWavePage { static String html() { StringBuilder b = new StringBuilder();\n'+''.join('b.append("'+c+'");\n' for c in chunks)+'return new String(android.util.Base64.decode(b.toString(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8); } }\n'
 (pkg/'MyWavePort.java').write_text((root/'morphe/MyWavePort.java').read_text())
 (pkg/'MyWavePage.java').write_text(java)
-(pkg/'MyWaveNavigation.java').write_text((root/'morphe/MyWaveNavigation.java').read_text())
-# Independently selectable MyWave patch: only its execute block flips the compiled flag.
-settings=pkg.parent/'settings'/'InstalledPatches.java'
-f=settings.read_text()
-marker='    public static boolean extensions() {'
-assert f.count(marker)==1 and 'boolean myWave()' not in f
-settings.write_text(f.replace(marker, '    public static boolean myWave() {\n        return false;\n    }\n\n'+marker))
+# Smali is compiled by upstream assembleNativeSettings and included by settingsPatch.
 patchdir=up/'patches/src/main/kotlin/app/spicetify/patches/spotify/extensions'
 (patchdir/'MyWavePatch.kt').write_text((root/'morphe/MyWavePatch.kt').read_text())
 patchtests=up/'patches/src/test/kotlin/app/spicetify/patches/spotify/extensions'
+patchtests.mkdir(parents=True,exist_ok=True)
 (patchtests/'MyWavePatchTest.kt').write_text((root/'morphe/MyWavePatchTest.kt').read_text())
-tracker=pkg/'ActivityTracker.java'
-t=tracker.read_text()
-resume='        resumed = new WeakReference<>(activity);'
-pause='        if (kept != null && kept.get() == activity) resumed = null;'
-assert t.count(resume)==1 and t.count(pause)==1
-flag='app.spicetify.extension.spotify.settings.InstalledPatches.myWave()'
-tracker.write_text(t.replace(resume,resume+'\n        if ('+flag+') MyWaveNavigation.resumed(activity);').replace(pause,pause+'\n        if ('+flag+') MyWaveNavigation.paused(activity);'))
-testdir=up/'extensions/extension/src/test/java/app/spicetify/extension/spotify/extensions'
-testdir.mkdir(parents=True,exist_ok=True)
-(testdir/'MyWaveNavigationTest.java').write_text((root/'morphe/MyWaveNavigationTest.java').read_text())
+smali=up/'patches/src/main/smali'
+for src in sorted((root/'morphe/nativebridge').glob('*.smali')):
+    dest=smali/src.name
+    assert not dest.exists(), f'Use a clean pinned upstream: {dest}'
+    dest.write_bytes(src.read_bytes())
 assert registry.read_text() == s
-print('MyWave patch registered independently; depends on Spicetify extensions; no settings entry')
+assert 'MyWave' not in (pkg/'ActivityTracker.java').read_text()
+print('MyWave native model, route, Fragment and resources wired into independently selectable Morphe patch')

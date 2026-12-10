@@ -1,36 +1,20 @@
-# MyWave Android 0.5.2 — нижняя навигация
+# MyWave Android 0.6.0 — Native Navigation
 
-В исходниках Spicetify Android Morphe v1.4.0 (`81dd47540b02b4c02ffb2588392048e9322d1c5e`) используется реестр `Extensions`, класс `Port` и `PlayerBridge`. MyWave — отдельный патч в Morphe Manager, зависящий от Spicetify extensions; только выбор MyWave включает флаг InstalledPatches.myWave() и подключение через ActivityTracker при запуске клиента; реестр Extensions не изменяется, пункта MyWave в настройках нет. Целевая версия клиента по документации upstream — Spotify 9.2.4.2644 ARM64.
+This source overlay targets the supplied Spotify 9.2.4.2644 (148916300) APK, SHA256 `997b1abe9c5f47df677d3d2d8ec05d5333e968fa89f51cc1cddfc03aad7ec82c`, and upstream Morphe commit `81dd47540b02b4c02ffb2588392048e9322d1c5e`. MyWave is independently selectable; Spicetify extensions is an automatic dependency. No MyWave Settings entry, ActivityTracker injection, post-render tab insertion, or dialog fallback is used.
 
-## Как собрать
+## Implementation
 
-1. Поместить папку `Android/morphe` и `.github/workflows/android-morphe.yml` в корень общего репозитория MyWave, рядом с уже загруженными исходниками Android 0.3.0. Существующую лицензию MIT и `android.yml` не удалять.
-2. Открыть Actions → **MyWave Android - Morphe navigation** → Run workflow (или дождаться запуска от коммита).
-3. GitHub Actions получает точный upstream, проверяет ядро, добавляет Java-классы, отдельный Kotlin-патч и проверяемый флаг подключения к ActivityTracker без регистрации в настройках, запускает тесты upstream и `buildAndroid`. Успешная сборка выдаёт `.mpp` в артефакте `MyWave-Android-Morphe-0.5.2`.
-4. Если GitHub Packages вернёт 401/403, понадобится доступ к registry Morphe: создать в собственных настройках GitHub токен с минимальным разрешением `read:packages` и сохранить в секретах репозитория как `MORPHE_PACKAGES_TOKEN`. Не передавать токен в чате или исходниках. У токена должен быть доступ к требуемым пакетам.
-5. После успешной сборки загрузить локальный `.mpp` в Morphe Manager, выбрать отдельный патч **MyWave** (по умолчанию выключен; Spicetify extensions подключится как обязательная зависимость) к собственной чистой копии целевого Spotify APK. Не распространять Spotify APK. Установка патченого APK поверх официального может быть невозможна из-за другой подписи; не удалять официальный клиент до проверки возможности восстановления/резервного копирования.
-6. Открыть Spotify. На совместимой нижней панели автоматически появится «Волна» между «Поиск» и «Медиатека», без переключателя и без входа через настройки. Нажать на вкладку, затем Play для подбора и отдельно «Запустить подборку» для реального воспроизведения. Если вкладки нет, зафиксировать версию клиента и структуру нижней панели для исправления интеграции; альтернативной точки входа нет.
+- Extend the native tab identity and insert the Wave model in the native raw and rendered collections, so Spotify renders its own bottom navigation. Insert between Search and Library; leave original tab identities unchanged. Use native Soundwave icon, English/Russian resources and native state.
+- Register the exact `spotify:internal:mywave` route with the stock router and screen factory. The route has a distinct native root and a Fragment hosting the existing MyWave interface. Dispatch and active-state mapping use the native navigation chain. This is code intended for native routing, not a confirmed on-device implementation.
+- Fail at patch time on incompatible method signatures, register layouts or resource table. Do not silently restore the old implementation.
+- Keep the existing live-library bridge, playback commands and ranker. This version still operates on liked tracks, with the limitations of 0.5.2; it does not add AI or infinite queue.
 
-## Что реализовано в исходниках
+## Build and verification
 
-- Чтение первых 200 доступных любимых треков через реальный `PlaylistDataService.Get` (без токена в JS) и получение метаданных через `ClassicMetadataService.MultigetEntity`.
-- Исходное ранжирование MyWave без изменений; активен режим «Любимое», поскольку иных подтверждённых кандидатов и дополнительных метаданных пока нет.
-- `ContextPlayer.Play` с `Esperanto.playOrder`, по примеру upstream Shuffle+. Отдельное подтверждение запуска, проверка принадлежности треков текущей медиатеке, отказ при изменении набора, отсутствие принудительных повторов, явная обработка ответа Spotify. Команда не удаляет очередь явно; обычное поведение Spotify при запуске нового контекста может заменить текущий контекст. Не обещает непрерывной очереди.
-- Изолированный WebView без удалённых страниц, файлов и сети; встроенный HTML, никакого демо-каталога. Сессионное состояние в памяти: аккаунт Spotify и сохранение между запусками ещё не интегрированы. Не отправляет данные сторонним поставщикам ИИ.
+Replace `Android/morphe` in the MyWave repository with this directory, and replace `.github/workflows/android-morphe.yml`. Remove obsolete `MyWaveNavigation.java` and `MyWaveNavigationTest.java`. Do not change other platforms or the root license. The other included Android files are unchanged baseline components. Run **MyWave Android - Native navigation**; artifact name `MyWave-Android-Morphe-0.6.0`. CI compiles upstream, checks native bridge classes in the .mpp, and archives the corresponding modified source. If package authentication fails, use the repository secret `MORPHE_PACKAGES_TOKEN` with appropriate read access. Never publish the original Spotify APK.
 
-## Ограничения
+Local validation: 22 JS tests pass, 25 navigation and 22 routing DEX checks pass against the supplied APK. Overlay applied successfully to a clean upstream snapshot; its Extensions registry and ActivityTracker remained unchanged. The actual Gradle compilation was attempted but could not start: the environment cannot resolve services.gradle.org to download Gradle 9.7.1. No .mpp was built here, no APK was patched or installed, and runtime navigation is not yet verified. CI and patching the exact original APK must succeed before testing on a phone. Keep a recoverable original installation and avoid deleting existing app data unnecessarily.
 
-Это исходники первого интеграционного этапа, не готовый APK или проверенный `.mpp`. Локально выполнены проверка применения overlay к присланному архиву, синтаксис JavaScript и тесты ядра/контроллера. Android SDK и зависимости Gradle Morphe локально недоступны; сборку и поведение в настоящем Spotify надо подтвердить через CI и телефон. Доступность Play зависит от ограничений аккаунта и клиента. Если Spotify отказал или не подтвердил команду, проверить плеер перед повторной попыткой.
+## License
 
-ИИ, старт по произвольному треку, жанры, обучение на истории, бесконечная очередь, полноценное хранение аккаунта и дополнительные фильтры — последующие этапы. Десктопный MyWave не изменяется.
-
-## Лицензия
-
-Нативный overlay предназначен для сборки в составе GPL-3.0 upstream Morphe; текст его лицензии приложен отдельно. Общее ядро и собственные независимые компоненты остаются в пределах их исходных условий, лицензия MIT в корне общего репозитория не заменяется. При распространении собранного изменённого GPL-бандла предоставлять соответствующий исходный код и сохранять уведомления upstream.
-
-## Навигация 0.5.2 (экспериментальная)
-
-Добавляется кнопка с шестью полосами MyWave в существующий `navigation_bar` между Search и Library. Не заменяет Premium, не перемещает родные вкладки. Вставка выполняется только для опознанного горизонтального LinearLayout с одинаковыми весами и проверенными подписями. Реальная APK-разметка не предоставлена; если Spotify использует Compose, другую геометрию, другой язык или иной контейнер, вкладка не появится; вход через настройки полностью удалён. Активная кнопка зелёная. Экран волны — отдельное окно поверх содержимого, не новая нативная Spotify-route; окно пытается оставить мини-плеер и нижнюю навигацию видимыми. Нажатие за его пределами закрывает экран. Компоновку окна, подсветку родных вкладок и возможность переключения нужно подтвердить на телефоне. Тесты Robolectric включены в CI, локально не выполнены. Алгоритмы и управление проигрыванием из 0.4.0 не изменены.
-
-## Диагностика 0.5.2
-Если MyWave выбран, но кнопки нет, получить `adb logcat -s MyWave` после запуска Spotify. Сообщения отличают ожидание navigation_bar, несовместимую структуру вкладок и успешную вставку. Сама структура навигации и алгоритм волны не перерабатывались.
+Morphe native overlay is intended for use in the GPL-3.0 upstream bundle; its license is supplied separately. Preserve upstream notices and provide corresponding source when distributing the modified bundle. Existing independent core and repository MIT license are unchanged.

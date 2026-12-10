@@ -3,15 +3,8 @@
 package app.spicetify.extension.spotify.extensions;
 
 import android.annotation.SuppressLint;
-import android.app.Dialog;
-import android.app.Activity;
-import android.graphics.Rect;
-import android.view.Gravity;
-import android.view.MotionEvent;
-import android.view.View;
-import android.view.Window;
-import android.view.WindowManager;
 import android.content.Context;
+import android.os.Looper;
 import android.webkit.JavascriptInterface;
 import android.webkit.WebResourceRequest;
 import android.webkit.WebView;
@@ -34,55 +27,61 @@ public final class MyWavePort {
     private static final String TRACK = "spotify:track:[A-Za-z0-9]{22}";
     private static final int LIMIT = 200;
     private MyWavePort() {}
-    static Dialog openFromTab(Activity activity, Runnable onClosed) {
-        View nav = MyWaveNavigation.bar(activity, "navigation_bar");
-        if (!MyWaveNavigation.visible(nav)) return null;
-        return openPage(activity, onClosed);
+    /** Owns the live page and bridge. The native destination must mount view() and call close()
+     * when its view lifecycle ends. No Activity discovery, overlay, dialog or navigation fallback. */
+    public static final class MountedPage implements AutoCloseable {
+        private final WebView view;
+        private final Bridge bridge;
+        private boolean destroyed;
+
+        private MountedPage(WebView view, Bridge bridge) {
+            this.view = view;
+            this.bridge = bridge;
+        }
+        public WebView view() {
+            if (destroyed) throw new IllegalStateException("MyWave view has been destroyed");
+            return view;
+        }
+        @Override public void close() {
+            requireMainThread();
+            if (destroyed) return;
+            destroyed = true;
+            bridge.closed = true;
+            view.removeJavascriptInterface("MyWaveAndroid");
+            view.stopLoading();
+            view.destroy();
+        }
     }
+
+    private static void requireMainThread() {
+        if (Looper.myLooper() != Looper.getMainLooper())
+            throw new IllegalStateException("MyWave page must be managed on the main thread");
+    }
+
     @SuppressLint("SetJavaScriptEnabled")
-    private static Dialog openPage(Activity host, Runnable onClosed) {
-        Context context = host;
-        Dialog dialog = new Dialog(context, android.R.style.Theme_Material_NoActionBar) {
-            @Override public boolean onTouchEvent(MotionEvent event) {
-                if (event.getAction() == MotionEvent.ACTION_OUTSIDE) { dismiss(); return false; }
-                return super.onTouchEvent(event);
-            }
-        };
+    public static MountedPage createPage(Context context) {
+        requireMainThread();
         WebView view = new WebView(context);
         Bridge bridge = new Bridge(context.getApplicationContext());
-        view.setBackgroundColor(0xff121212);
-        view.getSettings().setJavaScriptEnabled(true);
-        view.getSettings().setAllowFileAccess(false);
-        view.getSettings().setAllowContentAccess(false);
-        view.getSettings().setBlockNetworkLoads(true);
-        view.getSettings().setDomStorageEnabled(false);
-        view.setWebViewClient(new WebViewClient() {
-            @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return true; }
-            @Override public boolean shouldOverrideUrlLoading(WebView w, String url) { return true; }
-        });
-        view.addJavascriptInterface(bridge, "MyWaveAndroid");
-        dialog.setContentView(view);
-        dialog.setOnDismissListener(d -> { bridge.closed = true; view.removeJavascriptInterface("MyWaveAndroid"); view.stopLoading(); view.destroy(); if (onClosed != null) onClosed.run(); });
-        dialog.setCanceledOnTouchOutside(false);
-        dialog.show();
-        Window window = dialog.getWindow();
-        if (window != null) {
-            // Same resource ids as Morphe's ServerMusicActivity; keep Spotify's actual bars exposed.
-            View mini = MyWaveNavigation.bar(host, "now_playing_view_container");
-            View nav = MyWaveNavigation.bar(host, "navigation_bar");
-            if (!MyWaveNavigation.visible(nav)) { dialog.dismiss(); return null; }
-            Rect frame = new Rect(); host.getWindow().getDecorView().getWindowVisibleDisplayFrame(frame);
-            int bottom = MyWaveNavigation.top(nav);
-            if (MyWaveNavigation.visible(mini)) bottom = Math.min(bottom, MyWaveNavigation.top(mini));
-            int height = bottom - frame.top;
-            if (height < 100) { dialog.dismiss(); return null; }
-            window.clearFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND | WindowManager.LayoutParams.FLAG_NOT_FOCUSABLE | WindowManager.LayoutParams.FLAG_FULLSCREEN);
-            window.addFlags(WindowManager.LayoutParams.FLAG_NOT_TOUCH_MODAL | WindowManager.LayoutParams.FLAG_WATCH_OUTSIDE_TOUCH);
-            window.setGravity(Gravity.TOP | Gravity.CENTER_HORIZONTAL);
-            window.setLayout(WindowManager.LayoutParams.MATCH_PARENT, height);
+        MountedPage mounted = new MountedPage(view, bridge);
+        try {
+            view.setBackgroundColor(0xff121212);
+            view.getSettings().setJavaScriptEnabled(true);
+            view.getSettings().setAllowFileAccess(false);
+            view.getSettings().setAllowContentAccess(false);
+            view.getSettings().setBlockNetworkLoads(true);
+            view.getSettings().setDomStorageEnabled(false);
+            view.setWebViewClient(new WebViewClient() {
+                @Override public boolean shouldOverrideUrlLoading(WebView w, WebResourceRequest r) { return true; }
+                @Override public boolean shouldOverrideUrlLoading(WebView w, String url) { return true; }
+            });
+            view.addJavascriptInterface(bridge, "MyWaveAndroid");
+            view.loadDataWithBaseURL("https://mywave.invalid/", MyWavePage.html(), "text/html", "UTF-8", null);
+            return mounted;
+        } catch (RuntimeException | Error failure) {
+            mounted.close();
+            throw failure;
         }
-        view.loadDataWithBaseURL("https://mywave.invalid/", MyWavePage.html(), "text/html", "UTF-8", null);
-        return dialog;
     }
     // Session-local ID is NOT a Spotify account ID. No data persisted between sheets/accounts.
     public static final class Bridge {
