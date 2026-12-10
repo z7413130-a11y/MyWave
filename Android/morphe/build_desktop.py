@@ -110,7 +110,16 @@ def build():
     # Keep visual animation and palette state separate from playback/queue state.
     a=pres.index('  useEffect(()=>{if(!ui.coverColors)');b=pres.index('  const modes =',a)
     pres=pres[:a]+(BASE/'morphe/visual-hooks.js').read_text()+'\n'+pres[b:]
-    pres=pres.replace('  const [wavePalette,setWavePalette]=useState(MW_DEFAULT_PALETTE);','  const [wavePalette,setWavePalette]=useState(MW_DEFAULT_PALETTE);')
+    pres=pres.replace('  const [wavePalette,setWavePalette]=useState(MW_DEFAULT_PALETTE);','')
+    # The Android stage owns fixed color banks; React no longer updates inherited gradient colors.
+    old=",style:Object.fromEntries(wavePalette.map((color,i)=>['--mw-cover-'+i,color]))"
+    assert pres.count(old)==1
+    pres=pres.replace(old,'',1)
+    old="h('div',{className:'mw-orb-stage','aria-hidden':true},h('div',{ref:orbRef,className:'mw-orb'+(!ui.bass?' mw-ring-static7318':'')},...Array.from({length:6},(_,i)=>h('i',{key:i,className:'mw-cloud-'+i}))))"
+    new="h('div',{className:'mw-orb-stage','aria-hidden':true},h('span',{className:'mw-palette-glow079'}),h('div',{ref:orbRef,className:'mw-orb'+(!ui.bass?' mw-ring-static7318':'')},h('span',{className:'mw-palette-core079'}),...Array.from({length:6},(_,i)=>h('i',{key:i,className:'mw-cloud-'+i},h('span',{className:'mw-palette-cloud079'})))))"
+    assert pres.count(old)==1
+    pres=pres.replace(old,new,1)
+
     pres=pres.replace("  const motionRate=useRef(null);\n  const ringEnvelope7318=useRef({pulse:0,level:0});\n  const audioCache=useRef(new Map());", "  const motionRate=useRef(null);\n  const ringEnvelope7318=useRef({pulse:0,level:0});\n  const audioCache=useRef(new Map());")
     # Keep the existing cover extractor for other cards. Wave requests retain the last
     # good palette instead of substituting default colors during a transient failure.

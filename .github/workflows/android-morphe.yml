@@ -1,4 +1,4 @@
-name: MyWave Android - Standalone Performance and Cleanup
+name: MyWave Android - Standalone Cover Transition and Mobile Controls
 on:
   workflow_dispatch:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test desktop source, native session, queue and mobile visual runtime
+      - name: Test desktop source, native session, previous-track command and mobile visuals
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -78,7 +78,7 @@ jobs:
           from verify_spotify_navigation import Dex
 
           patch_list = json.loads(Path('upstream/patches-list.json').read_text(encoding='utf-8'))
-          assert patch_list['version'] == '0.7.8', patch_list['version']
+          assert patch_list['version'] == '0.7.9', patch_list['version']
           assert [patch['name'] for patch in patch_list['patches']] == ['MyWave'], 'Unexpected public patches'
           p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
           assert len(p) == 1, f'Expected one Morphe bundle, got {p}'
@@ -101,6 +101,7 @@ jobs:
                   assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
                   classes = {name for name, _, _ in Dex(extension).classes()}
                   assert 'Lapp/spicetify/extension/spotify/settings/MyWaveNativeSettings;' in classes, 'Missing native settings class definition'
+                  assert b'previousRequest' in extension and b'skipPrevious' in extension, 'Missing native previous-track command'
                   for payload in (dex, native, extension):
                       for obsolete in (b'MyWaveBass', b'Landroid/media/audiofx/Visualizer;', b'requestBassPermission', b'bassLease'):
                           assert obsolete not in payload, f'Obsolete audio analysis code: {obsolete!r}'
@@ -134,7 +135,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.8-Standalone
+          name: MyWave-Android-Morphe-0.7.9-Standalone
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/patches-list.json

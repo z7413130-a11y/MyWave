@@ -1,6 +1,12 @@
-  // Retain the last valid palette through transient missing metadata, and never
-  // replace it on failed/late image fetch. Explicitly disabling cover colors still resets it.
-  useEffect(()=>{if(!ui.coverColors){setWavePalette(old=>mwSamePalette078(old,MW_DEFAULT_PALETTE)?old:MW_DEFAULT_PALETTE);return;}if(!now.image)return;return mwLoadCoverPalette(now.image,p=>setWavePalette(old=>mwSamePalette078(old,p)?old:p),true);},[now.image,ui.coverColors]);
+  // Keep the visual palette outside React; do not restart the animated clouds.
+  const paletteBanks079=useRef(null),paletteRequest079=useRef(0);
+  useEffect(()=>{const stage=orbRef.current?.parentElement;if(!stage)return;const banks=mwPaletteBanks079(stage,MW_DEFAULT_PALETTE);paletteBanks079.current=banks;return()=>{banks.dispose();paletteBanks079.current=null;};},[]);
+  useEffect(()=>{const request=++paletteRequest079.current;const banks=paletteBanks079.current;if(!banks)return;
+    if(!ui.coverColors){banks.set(MW_DEFAULT_PALETTE);return;}
+    if(!now.image)return;
+    const stop=mwLoadCoverPalette(now.image,p=>{if(request===paletteRequest079.current)banks.set(p);},true);
+    return()=>{++paletteRequest079.current;stop?.();};
+  },[now.uri,now.image,ui.coverColors]);
   const [visualVisible,setVisualVisible]=useState(mwVisualVisible078);
   useEffect(()=>{const sync=()=>setVisualVisible(mwVisualVisible078());sync();window.addEventListener('mywave-visual-visibility078',sync);document.addEventListener('visibilitychange',sync);return()=>{window.removeEventListener('mywave-visual-visibility078',sync);document.removeEventListener('visibilitychange',sync);};},[]);
   const [orbVisible,setOrbVisible]=useState(true);
@@ -10,7 +16,7 @@
   // that transient report. Actual pauses still brake with the original easing.
   const [motionPlaying,setMotionPlaying]=useState(waveRunning&&playing);
   useEffect(()=>{if(waveRunning&&playing){setMotionPlaying(true);return;}const timer=setTimeout(()=>setMotionPlaying(false),260);return()=>clearTimeout(timer);},[waveRunning,playing]);
-  useEffect(()=>mwCloudMotion(orbRef.current,renderMotion&&motionPlaying&&!ui.performance,motionRate,1),[renderMotion,motionPlaying,ui.performance]);
+  useEffect(()=>mwCloudMotion(orbRef.current,renderMotion&&motionPlaying&&!ui.performance,motionRate,1.22),[renderMotion,motionPlaying,ui.performance]);
   // One persistent animation clock while visible; changing URI only changes the
   // target, not the clock, CSS phase or current envelope. Cache negative responses
   // briefly as well as valid timelines, without involving recommendation data.

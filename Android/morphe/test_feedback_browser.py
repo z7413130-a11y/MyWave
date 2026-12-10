@@ -23,9 +23,6 @@ with sync_playwright() as pw:
     page.evaluate('''() => {'''+palette+'''\n mwLoadCoverPalette('',p=>paletteChanges.push(p),true);mwLoadCoverPalette('https://invalid.example/a',p=>paletteChanges.push(p),true);mwLoadCoverPalette('',p=>paletteChanges.push(p));}''')
     page.wait_for_timeout(50);assert page.evaluate('paletteChanges.length')==1
     page.evaluate('() => {window.Image=window.realImage;}')
-    page.locator('.mw-hero').evaluate("e=>{e.style.setProperty('--mw-cover-0','#ff0000')}")
-    page.wait_for_timeout(200);color=page.locator('.mw-hero').evaluate("e=>getComputedStyle(e).getPropertyValue('--mw-cover-0')")
-    assert color not in ('rgb(255, 0, 0)','#ff0000'),color
-    page.wait_for_timeout(1300);assert page.locator('.mw-hero').evaluate("e=>getComputedStyle(e).getPropertyValue('--mw-cover-0')") in ('rgb(255, 0, 0)','#ff0000')
+    assert page.locator('.mw-hero').evaluate("e=>getComputedStyle(e).transitionProperty")== 'none'
     browser.close()
-print('PASS: feedback moves closer on full/keyboard-sized viewport, controls and orb geometry unchanged, no overlap, palette retained on failure and CSS colors interpolate')
+print('PASS: feedback moves closer on full/keyboard-sized viewport, controls and orb geometry unchanged, no overlap, palette retained on failure; Android inherited color transitions disabled')

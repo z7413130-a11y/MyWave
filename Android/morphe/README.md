@@ -1,8 +1,16 @@
-# MyWave Android 0.7.8 — Performance & Cleanup
+# MyWave Android 0.7.9 — Cover Transition & Mobile Controls
 
-Base: 0.7.7, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
+Base: 0.7.8, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
 
-## 0.7.8 changes
+## 0.7.9 changes
+
+- Replace the Android inherited color-property animation with fixed palette banks; each color cloud keeps a static gradient mask and fades its color overlay, the core and stage glow crossfade independent gradient layers. Keep the existing cloud elements and animation clock; latest pending palette wins. Preserve the previous palette through missing images, failed loads and canceled requests. Only Android generated presentation changes, not the desktop snapshot.
+- Increase cloud motion by varying amplitude, rotation and playback speed; keep the outer ring stationary, no bass analysis or audio hook.
+- Use native ContextPlayer SkipPrev with command options binding the current playback ID and no seek-to-start; check native context/player skip restrictions and report unavailable history or native error. Do not invent previous tracks or alter the queue. Left swipe is next, right is previous, consistent with the earlier explicit gesture mapping. Physical Spotify playback remains to be verified.
+- Wrap mode text and preserve its close action. Make Configure panel mobile width with touch-sized controls, wrapped chips, larger touch targets and a reachable reset/done footer.
+- Tests: `python3 Android/morphe/test_palette_mobile_browser.py` checks the actual CSS and palette controller on Chromium with rapid changes, stable animation object, multiline mode label, and touch controls at 320–430 CSS pixels. Queue tests validate the exact serialized SkipPrev request and restriction handling. Physical Android WebView and player commands are not tested locally.
+
+## Retained 0.7.8 changes
 
 - Raise AI request and notices toward the existing hero controls, including narrow keyboard-sized viewport, with no change to the orb geometry. Preserve vertical scrolling and original notice/input appearance.
 - Keep the last valid cover palette when metadata or image loading is temporarily unavailable; retain the CSS color transitions. The visual envelope no longer resets on track changes, and short playback-state interruptions no longer abruptly brake cloud animation. Idle visual frame work is stopped after the envelope settles; native page visibility and intersection checks pause offscreen motion. These address source-level causes of flicker; physical Android WebView behavior still needs verification.
@@ -21,7 +29,7 @@ Base: 0.7.7, derived from user-confirmed working 0.7.3 Standalone. Target: origi
 
 ## Build and verification
 
-Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.8-Standalone`.
+Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.9-Standalone`.
 
 When updating the repository, remove obsolete files `Android/morphe/MyWaveBass.java`, `MyWaveBassSpectrum.java`, `MyWaveBassSpectrumTest.java`, `verify_pcm_driver.py` and `test_touch_bass.mjs` from that directory. The clean staged upstream build copies only the remaining files.
 

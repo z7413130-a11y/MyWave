@@ -63,3 +63,52 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 #mywave-root .mw-hero.mw-mobile-feedback078 .mw-ai-reveal083 .mw-ai-area080{margin-top:12px}
 #mywave-root .mw-root .mw-orb-stage .mw-orb{transition:transform .65s cubic-bezier(.2,.8,.2,1)}
 #mywave-root .mw-root{--mw-intensity070:1;--mw-blur070:1}
+
+/* 0.7.9 Android-only palette compositor. The fixed alpha gradients are masked
+   once; only the opacity of the upper color bank changes during a cover change. */
+#mywave-root .mw-hero{transition:none}
+#mywave-root .mw-palette-banks079{--mw-bank-a0:#514762;--mw-bank-a1:#60546e;--mw-bank-a2:#3e4c65;--mw-bank-a3:#554a61;--mw-bank-a4:#776986;--mw-bank-a5:#9586a1;--mw-bank-b0:#514762;--mw-bank-b1:#60546e;--mw-bank-b2:#3e4c65;--mw-bank-b3:#554a61;--mw-bank-b4:#776986;--mw-bank-b5:#9586a1}
+#mywave-root .mw-palette-banks079 .mw-orb i{background:none}
+#mywave-root .mw-palette-banks079 .mw-cloud-0{--mw-palette-a:var(--mw-bank-a0);--mw-palette-b:var(--mw-bank-b0);--mw-cloud-x:54%;--mw-cloud-y:46%;--dx:-27%;--dy:24%;--rot:62deg}
+#mywave-root .mw-palette-banks079 .mw-cloud-1{--mw-palette-a:var(--mw-bank-a1);--mw-palette-b:var(--mw-bank-b1);--mw-cloud-x:50%;--mw-cloud-y:50%;--dx:32%;--dy:-27%;--rot:-72deg}
+#mywave-root .mw-palette-banks079 .mw-cloud-2{--mw-palette-a:var(--mw-bank-a2);--mw-palette-b:var(--mw-bank-b2);--mw-cloud-x:60%;--mw-cloud-y:55%;--dx:-34%;--dy:29%;--rot:80deg}
+#mywave-root .mw-palette-banks079 .mw-cloud-3{--mw-palette-a:var(--mw-bank-a3);--mw-palette-b:var(--mw-bank-b3);--mw-cloud-x:45%;--mw-cloud-y:50%;--dx:29%;--dy:-32%;--rot:84deg}
+#mywave-root .mw-palette-banks079 .mw-cloud-4{--mw-palette-a:var(--mw-bank-a4);--mw-palette-b:var(--mw-bank-b4);--mw-cloud-x:46%;--mw-cloud-y:48%;--dx:21%;--dy:-23%;--rot:-52deg}
+#mywave-root .mw-palette-banks079 .mw-cloud-5{--mw-palette-a:var(--mw-bank-a5);--mw-palette-b:var(--mw-bank-b5);--mw-cloud-x:50%;--mw-cloud-y:55%;--dx:-27%;--dy:28%;--rot:77deg}
+#mywave-root .mw-palette-cloud079,#mywave-root .mw-palette-core079,#mywave-root .mw-palette-glow079{position:absolute;inset:0;display:block;pointer-events:none}
+#mywave-root .mw-palette-cloud079{mask-image:radial-gradient(ellipse at var(--mw-cloud-x) var(--mw-cloud-y),#000 0% 25%,#000a 46%,transparent 73%);-webkit-mask-image:radial-gradient(ellipse at var(--mw-cloud-x) var(--mw-cloud-y),#000 0% 25%,#000a 46%,transparent 73%)}
+#mywave-root .mw-palette-cloud079::before,#mywave-root .mw-palette-cloud079::after,#mywave-root .mw-palette-core079::before,#mywave-root .mw-palette-core079::after,#mywave-root .mw-palette-glow079::before,#mywave-root .mw-palette-glow079::after{content:"";position:absolute;inset:0;pointer-events:none}
+#mywave-root .mw-palette-cloud079::before{background-color:var(--mw-palette-a)}
+#mywave-root .mw-palette-cloud079::after{background-color:var(--mw-palette-b)}
+#mywave-root .mw-palette-banks079::before,#mywave-root .mw-palette-banks079 .mw-orb::before{content:none}
+#mywave-root .mw-palette-core079{border-radius:50%;filter:blur(calc(25px * var(--mw-blur070,1)));opacity:calc(.26 + .24 * var(--mw-pulse,0));overflow:hidden}
+#mywave-root .mw-palette-core079::before{background:conic-gradient(from 25deg,var(--mw-bank-a0),var(--mw-bank-a2),var(--mw-bank-a4),var(--mw-bank-a1),var(--mw-bank-a0))}
+#mywave-root .mw-palette-core079::after{background:conic-gradient(from 25deg,var(--mw-bank-b0),var(--mw-bank-b2),var(--mw-bank-b4),var(--mw-bank-b1),var(--mw-bank-b0))}
+#mywave-root .mw-palette-glow079::before{background:radial-gradient(ellipse closest-side at center,color-mix(in srgb,var(--mw-bank-a4) 9%,transparent) 0%,color-mix(in srgb,var(--mw-bank-a0) 7%,transparent) 34%,transparent 86%)}
+#mywave-root .mw-palette-glow079::after{background:radial-gradient(ellipse closest-side at center,color-mix(in srgb,var(--mw-bank-b4) 9%,transparent) 0%,color-mix(in srgb,var(--mw-bank-b0) 7%,transparent) 34%,transparent 86%)}
+#mywave-root .mw-palette-cloud079::after,#mywave-root .mw-palette-core079::after,#mywave-root .mw-palette-glow079::after{opacity:0;transition:opacity 720ms ease-in-out;will-change:opacity}
+#mywave-root .mw-palette-b079 .mw-palette-cloud079::after,#mywave-root .mw-palette-b079 .mw-palette-core079::after,#mywave-root .mw-palette-b079 .mw-palette-glow079::after{opacity:1}
+/* When B is visible, A can be prepared invisibly behind it. The glow has
+   transparent edges: suppress the underlying glow at the end of B's fade. */
+#mywave-root .mw-palette-glow079::before{opacity:1;transition:opacity 720ms ease-in-out}
+#mywave-root .mw-palette-b079 .mw-palette-glow079::before{opacity:0}
+@media(prefers-reduced-motion:reduce){#mywave-root .mw-palette-cloud079::after,#mywave-root .mw-palette-core079::after,#mywave-root .mw-palette-glow079::before,#mywave-root .mw-palette-glow079::after{transition:none!important}}
+/* Mobile mode text: no ellipsis, close action always reachable. */
+#mywave-root .mw-hero-actions733 .mw-context-pill{flex:1 1 160px;width:auto;min-width:0;max-width:min(100%,240px);min-height:44px;height:auto;padding:7px 6px 7px 12px;border-radius:20px;align-self:center;gap:4px}
+#mywave-root .mw-context-label{flex:1;white-space:normal;overflow:visible;text-overflow:clip;overflow-wrap:anywhere;line-height:1.28;text-align:left;font-size:13px}
+#mywave-root .mw-context-close{flex:none;width:32px;height:36px}
+#mywave-root .mw-status-content085{max-width:100%;align-items:flex-start}
+#mywave-root .mw-status-text085{overflow:visible;text-overflow:clip;white-space:normal;overflow-wrap:anywhere;line-height:1.35}
+/* Tune: mobile-width inline panel, finger-sized chips and no narrow desktop grid. */
+#mywave-root .mw-tune-panel734{width:100%;max-width:480px;align-self:center}
+#mywave-root .mw-tune-panel734.is-open734{margin-top:8px!important}
+#mywave-root .mw-tune-panel734 .mw-tune-content{padding:10px 12px 14px}
+#mywave-root .mw-tune-panel734 .mw-tune-group{padding:10px 0 0;margin-top:8px}
+#mywave-root .mw-tune-panel734 .mw-tune-group:first-child{margin-top:0;padding-top:0}
+#mywave-root .mw-tune-panel734 .mw-tune-group h3{font-size:14px;margin-bottom:8px}
+#mywave-root .mw-tune-panel734 .mw-chips{gap:7px;flex-wrap:wrap;justify-content:flex-start}
+#mywave-root .mw-tune-panel734 button.mw-chip,#mywave-root .mw-tune-panel734 .mw-tune-chip713{min-height:44px;max-width:100%;padding:9px 12px;line-height:18px;white-space:normal;overflow-wrap:anywhere}
+#mywave-root .mw-tune-panel734 .mw-tune-extra summary{min-height:44px}
+#mywave-root .mw-tune-panel734 .mw-tune-extra input{flex:1 1 160px;min-height:44px;max-width:100%}
+#mywave-root .mw-tune-panel734 .mw-tune-footer713{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding-top:10px}
+#mywave-root .mw-tune-panel734 .mw-tune-footer713 button{min-height:48px}

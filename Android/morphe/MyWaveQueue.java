@@ -23,6 +23,27 @@ final class MyWaveQueue {
         MyWaveQueue q=new MyWaveQueue();Wire.Reader r=new Wire.Reader(raw);
         while(r.next()){if(r.field()==20)q.prev.add(new Entry(r.bytes()));else if(r.field()==21)q.next.add(new Entry(r.bytes()));else if(r.field()==25&&r.type()==0){q.hasRevision=true;q.revision=r.varint();}else r.skip();}return q;
     }
+    /** Native SkipPrevRequest{1 options{4 only_for_playback_id}, 2 allow_seeking}.
+     * Checked against EsSkipPrev$SkipPrevRequest and EsCommandOptions in the target APK. */
+    static byte[] previousRequest(byte[] playbackId){
+        Wire.Writer request=new Wire.Writer();
+        if(playbackId!=null&&playbackId.length>0){Wire.Writer options=new Wire.Writer();options.bytes(4,playbackId);request.message(1,options);}
+        request.bool(2,false);return request.toByteArray();
+    }
+    /** Respect native ContextPlayerState context and playback restrictions. */
+    static String previousUnavailable(byte[] raw)throws IOException{
+        Wire.Reader state=new Wire.Reader(raw);
+        while(state.next()){
+            if(state.field()!=4&&state.field()!=18){state.skip();continue;}
+            Wire.Reader restrictions=state.message();
+            while(restrictions.next()){
+                if(restrictions.field()==6||restrictions.field()==40){
+                    if(!restrictions.string().isEmpty())return "Spotify: переход к предыдущему треку ограничен текущим режимом воспроизведения";
+                }else restrictions.skip();
+            }
+        }
+        return null;
+    }
     static byte[] add(String uri){Wire.Writer track=new Wire.Writer();track.string(1,uri);Wire.Writer req=new Wire.Writer();req.message(1,track);return req.toByteArray();}
     byte[] remove(Set<String> keys)throws IOException{
         if(!hasRevision||prev.size()>=CAP||next.size()>=CAP)throw new IOException("Queue snapshot incomplete; removal refused");

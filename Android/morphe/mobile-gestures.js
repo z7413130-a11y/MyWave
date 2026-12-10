@@ -6,7 +6,7 @@
   onPointerDown(e){if(!e.isPrimary||e.pointerType!=='touch'||!enabled())return;gestures.set(e.currentTarget,{id:e.pointerId,x:e.clientX,y:e.clientY,horizontal:false});},
   onPointerMove(e){const el=e.currentTarget,g=gestures.get(el);if(!g||g.id!==e.pointerId)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(!g.horizontal&&Math.abs(dy)>12&&!horizontal(dx,dy)){gestures.delete(el);return;}if(!g.horizontal&&Math.abs(dx)>16&&horizontal(dx,dy)){g.horizontal=true;try{el.setPointerCapture(e.pointerId);}catch(_){}}},
   onPointerCancel(e){gestures.delete(e.currentTarget);},
-  onPointerUp(e){const el=e.currentTarget,g=gestures.get(el);gestures.delete(el);if(!g||g.id!==e.pointerId)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(g.horizontal||Math.abs(dx)>20&&horizontal(dx,dy))suppressed.set(el,performance.now()+400);if(Math.abs(dx)<55||!horizontal(dx,dy)||!enabled()||commands.has(el))return;commands.add(el);Promise.resolve().then(()=>skip(Math.sign(dx))).finally(()=>commands.delete(el));},
+  onPointerUp(e){const el=e.currentTarget,g=gestures.get(el);gestures.delete(el);if(!g||g.id!==e.pointerId)return;const dx=e.clientX-g.x,dy=e.clientY-g.y;if(g.horizontal||Math.abs(dx)>20&&horizontal(dx,dy))suppressed.set(el,performance.now()+400);if(Math.abs(dx)<55||!horizontal(dx,dy)||!enabled()||commands.has(el))return;commands.add(el);Promise.resolve().then(()=>skip(Math.sign(dx))).catch(err=>console.warn('MyWave gesture:',err)).finally(()=>commands.delete(el));},
   onClickCapture(e){if((suppressed.get(e.currentTarget)||0)>performance.now()){suppressed.delete(e.currentTarget);e.preventDefault();e.stopPropagation();}}
  });
  window.__mwAttachShade=main=>{
