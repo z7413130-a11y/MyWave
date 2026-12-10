@@ -1,17 +1,17 @@
 /* Android-only controls. The desktop engine and the background orb are unchanged. */
-function MyWaveNowPlaying712({now,playing,busy,onToggle,onError}){
+function MyWaveNowPlaying712({now,playing,busy,onToggle,onError,largePlay,modeControl,aiControl}){
  const R=Spicetify.React,h=R.createElement,P=Spicetify.Player;
- const motion=R.useRef(null),lastUri=R.useRef(now.uri),liveUri=R.useRef(now.uri),alive=R.useRef(true),pending=R.useRef(false),confirmed=R.useRef(null);
+ const motion=R.useRef(null),lastUri=R.useRef(now.uri?now.uri+':'+(now.uid||''):''),liveUri=R.useRef(now.uri),alive=R.useRef(true),pending=R.useRef(false),confirmed=R.useRef(null);
  const [liked,setLiked]=R.useState(()=>!!P.getHeart()),[saving,setSaving]=R.useState(false),[broken,setBroken]=R.useState('');
  liveUri.current=now.uri;
  R.useEffect(()=>{alive.current=true;return()=>{alive.current=false;};},[]);
  R.useLayoutEffect(()=>{
-  const el=motion.current,old=lastUri.current;lastUri.current=now.uri;
-  if(!el||!old||old===now.uri)return;
+  const el=motion.current,old=lastUri.current,key=now.uri?now.uri+':'+(now.uid||''):'';
+  if(!key)return;lastUri.current=key;
+  if(!el||!old||old===key)return;
   const hero=el.closest('.mw-mobile-hero-main'),dir=Number(hero?.dataset.mwSwipeDirection)||0;
-  if(hero){delete hero.dataset.mwSwipeDirection;delete hero.dataset.mwSwipePending;}
   window.__mwTrackConfirmed712?.(el,dir);
- },[now.uri]);
+ },[now.uri,now.uid]);
  R.useEffect(()=>{
    confirmed.current=null;setLiked(!!P.getHeart());
    const sync=()=>{
@@ -31,14 +31,21 @@ function MyWaveNowPlaying712({now,playing,busy,onToggle,onError}){
    finally{pending.current=false;if(alive.current)setSaving(false);}
  };
  const validCover=now.image&&broken!==now.image;
- return h('div',{className:'mw-mobile-now712',role:'group','aria-label':'Текущий трек'},
+ const active=!!(playing&&now.uri);
+ const realTrack=/^spotify:track:[A-Za-z0-9]{22}$/.test(now.uri);
+ return h('div',{className:'mw-hero-actions733 mw-player713'+(active?' mw-now-active713':''),role:'group','aria-label':'Управление волной'},
    h('div',{className:'mw-track-motion712',ref:motion},
-     h('div',{className:'mw-track-art712'},validCover?h('img',{src:now.image,alt:'',draggable:false,onError:()=>setBroken(now.image)}):h('svg',{viewBox:'0 0 24 24',width:32,height:32,fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},h('path',{d:'M9 18V5l12-2v13M9 18c0 3-6 4-6 0s6-4 6 0m12-2c0 3-6 4-6 0s6-4 6 0'}))),
-     h('div',{className:'mw-track-controls712'},
-       h('button',{type:'button',className:'mw-track-round712',disabled:busy,onClick:onToggle,'aria-label':playing?'Пауза':'Продолжить воспроизведение'},mwPlayIcon711(R,playing)),
-       h('div',{className:'mw-track-title712','aria-live':'polite'},now.title||'Текущий трек'),
-       h('button',{type:'button',className:'mw-track-round712'+(liked?' is-liked712':''),disabled:saving||!/^spotify:track:[A-Za-z0-9]{22}$/.test(now.uri),onClick:toggleLike,'aria-pressed':liked,'aria-label':liked?'Удалить из любимых':'Добавить в любимые'},h('svg',{viewBox:'0 0 24 24',width:23,height:23,fill:liked?'currentColor':'none',stroke:'currentColor',strokeWidth:1.8,strokeLinejoin:'round','aria-hidden':true},h('path',{d:'M12 20.5 4.1 12.7C-1 7.6 6 1.5 12 7c6-5.5 13 0.6 7.9 5.7Z'})))
+     h('div',{className:'mw-hero-heading733 mw-player-heading713'},h('h2',{key:active?(now.uri||'playing'):'paused',className:'mw-player-heading-text713','aria-live':'polite'},active?(now.title||'Моя волна'):'Моя волна')),
+     h('div',{className:'mw-player-stage713'},
+       h('div',{className:'mw-player-large713',ref:node=>{if(node)node.inert=active;},'aria-hidden':active},largePlay),
+       h('div',{className:'mw-player-cover713','aria-hidden':!active},h('div',{className:'mw-track-art712'},validCover?h('img',{key:now.image,src:now.image,alt:'',draggable:false,onError:()=>setBroken(now.image)}):h('svg',{viewBox:'0 0 24 24',width:32,height:32,fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},h('path',{d:'M9 18V5l12-2v13M9 18c0 3-6 4-6 0s6-4 6 0m12-2c0 3-6 4-6 0s6-4 6 0'})))),
+       aiControl?h('div',{className:'mw-player-ai713'},aiControl):null
      )
+   ),
+   h('div',{className:'mw-track-controls712 mw-player-row713'},
+     h('button',{type:'button',className:'mw-track-round712 mw-player-small713',disabled:busy||!active,tabIndex:active?0:-1,'aria-hidden':!active,onClick:onToggle,'aria-label':'Пауза'},mwPlayIcon711(R,true)),
+     h('div',{className:'mw-player-mode713'},modeControl),
+     h('button',{type:'button',className:'mw-track-round712 mw-player-save713'+(liked?' is-liked712':''),disabled:!active||saving||!realTrack,tabIndex:active?0:-1,'aria-hidden':!active,onClick:toggleLike,'aria-pressed':liked,'aria-label':liked?'Удалить из любимых':'Добавить в любимые'},h('svg',{viewBox:'0 0 24 24',width:25,height:25,fill:'none','aria-hidden':true},h('circle',{cx:12,cy:12,r:10,fill:liked?'#1ed760':'none',stroke:liked?'#1ed760':'currentColor',strokeWidth:1.8}),h('path',{d:liked?'m7 12 3.2 3.2L17 8.5':'M7.5 12h9M12 7.5v9',stroke:liked?'#080808':'currentColor',strokeWidth:1.8,strokeLinecap:'round',strokeLinejoin:'round'})))
    )
  );
 }

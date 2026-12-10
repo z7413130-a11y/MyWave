@@ -10,7 +10,7 @@ assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
 for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMobileDraft078']:
     assert name in g,name
-assert '0.7.12 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
+assert '0.7.13 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
 assert 'mwSpotifyPreferences726' not in g
 assert 'mwMiniDraft090' not in g and 'mw-full-footer070' not in g and 'mw-mini-now090' not in g
 assert 'mw-mini-fallback091' not in mobile_styles()
@@ -46,6 +46,7 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveQueueTest'],check=True)
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveAccountTest'],check=True)
     subprocess.run(['node',str(here/'test_mobile_gestures.mjs')],check=True)
+    subprocess.run(['node',str(here/'test_swipe_transport.mjs')],check=True)
     subprocess.run(['node',str(here/'test_native_preferences.mjs')],check=True)
     subprocess.run(['node',str(here/'test_account_adapter.mjs')],check=True)
     subprocess.run(['node',str(here/'test_mobile_adapter.mjs')],check=True)

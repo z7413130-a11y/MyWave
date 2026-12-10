@@ -1,0 +1,14 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+let ctx,track=0,reads=0,desired=0,deny=false,hold=false;const calls=[],intervals=[];
+const uri=i=>'spotify:track:'+String(i).padStart(22,'0');
+const native={identity:()=> 'router:1',request(id,op,json){calls.push(op);let value=true;let error='';if(op==='profile')value={id:'alice'};if(op==='state'){if(!hold&&desired!==track&&++reads>=3)track=desired;value={data:{item:{uri:uri(track),uid:'u'+track}},playing:true,liked:false,duration:90000,position:0,next:[],prev:[],queueVisible:true};}if(op==='next'||op==='back'){if(deny)error='Spotify: previous unavailable';else{desired=track+(op==='next'?1:-1);reads=0;}}queueMicrotask(()=>ctx.__mwReply(id,JSON.stringify(error?{ok:false,error}:{ok:true,value})));},reload(){},notify(){}};
+ctx=vm.createContext({MyWaveAndroid:native,setInterval:(fn,delay)=>intervals.push({fn,delay}),setTimeout,clearTimeout,document:{},Map,Set,console});ctx.window=ctx;vm.runInContext(src,ctx);await new Promise(r=>setTimeout(r,0));await intervals.find(x=>x.delay===1200).fn();
+const p=ctx.Spicetify.Player;assert.equal(p.data.item.uri,uri(0));
+await ctx.__mwSwipeTrack713(-1);assert.equal(p.data.item.uri,uri(1));assert.equal(calls.filter(x=>x==='next').length,1);
+await ctx.__mwSwipeTrack713(1);assert.equal(p.data.item.uri,uri(0));assert.equal(calls.filter(x=>x==='back').length,1);
+deny=true;await assert.rejects(ctx.__mwSwipeTrack713(1),/previous unavailable/);assert.equal(calls.filter(x=>x==='back').length,2);deny=false;hold=true;
+await assert.rejects(ctx.__mwSwipeTrack713(-1),/не подтвердил/);assert.equal(calls.filter(x=>x==='next').length,2);assert.equal(p.data.item.uri,uri(0));
+console.log('PASS: next/back each sent exactly once, delayed native state, native denial, unconfirmed track change');

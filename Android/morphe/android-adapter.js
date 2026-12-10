@@ -1,6 +1,6 @@
 /* Android transport for the unmodified desktop MyWave engine. No recommendation logic here. */
 (()=>{'use strict';
- const native=window.MyWaveAndroid, pending=new Map(), listeners=new Map();const menus=[];let seq=0, state=null, account='', accountReady=false, router='', pollBusy=false;
+ const native=window.MyWaveAndroid, pending=new Map(), listeners=new Map();const menus=[];let seq=0, state=null, account='', accountReady=false, router='', pollInFlight=null;
  function rpc(op,args={}){return new Promise((resolve,reject)=>{const id=String(++seq),timer=setTimeout(()=>{pending.delete(id);reject(Error('Spotify bridge timeout: '+op));},35000);pending.set(id,{resolve,reject,timer});try{native.request(id,op,JSON.stringify(args));}catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});}
  window.__mwReply=(id,raw)=>{const p=pending.get(id);if(!p)return;pending.delete(id);clearTimeout(p.timer);try{const r=JSON.parse(raw);if(r.ok)p.resolve(r.value);else p.reject(Object.assign(Error(r.error||'Spotify bridge error'),{status:r.status||0}));}catch(e){p.reject(e);}};
  const prefix=()=> 'mywave:profile:'+encodeURIComponent(account)+':';
@@ -12,7 +12,32 @@
  const P={get data(){return state?.data||{};},getProgress(){return state?Math.max(0,Math.min(state.duration,state.position+(state.playing?Date.now()-state.at:0))):0;},getDuration(){return state?.duration||0;},getHeart(){return !!state?.liked;},isPlaying(){return !!state?.playing;},addEventListener(t,f){if(!listeners.has(t))listeners.set(t,new Set());listeners.get(t).add(f);},removeEventListener(t,f){listeners.get(t)?.delete(f);},async playUri(uri){await command('play',{uri});},async togglePlay(){await command(P.isPlaying()?'pause':'resume');},async next(){await command('next');},async back(){await command('back');},async setHeart(uri,liked){if(!/^spotify:track:[A-Za-z0-9]{22}$/.test(uri)||typeof liked!=='boolean')throw Error('Unsupported track URI');await command('like',{uri,liked});}};
  function applyState(s){if(!s)return;const old=state;state={...s,at:Date.now()};if(old?.data?.item?.uri===state.data?.item?.uri&&old?.data?.item?.album?.images){state.data.item.album=old.data.item.album;state.data.item.artists=old.data.item.artists;}if(old?.data?.item?.uri!==state.data?.item?.uri||old?.data?.item?.uid!==state.data?.item?.uid||old?.data?.playback_id!==state.data?.playback_id)emit('songchange');if(old?.playing!==state.playing)emit('onplaypause');emit('onprogress');const uri=state.data?.item?.uri;if(uri&&uri!==old?.data?.item?.uri&&/^spotify:track:[A-Za-z0-9]{22}$/.test(uri))rpc('get',{url:'https://api.spotify.com/v1/tracks/'+uri.split(':').pop()}).then(t=>{if(state?.data?.item?.uri===uri&&t?.album){state.data.item.album=t.album;if(t.artists)state.data.item.artists=t.artists;emit('songchange');}}).catch(()=>{});}
 
- async function poll(){if(pollBusy||!window.__myWaveProfile070.ready)return;pollBusy=true;try{const s=await rpc('state');if(window.__myWaveProfile070.ready)applyState(s);}catch(_){state=null;}finally{pollBusy=false;}}
+ async function poll(){
+   if(pollInFlight||!window.__myWaveProfile070.ready)return;
+   pollInFlight=(async()=>{
+     try{const s=await rpc('state');if(window.__myWaveProfile070.ready)applyState(s);}
+     catch(_){state=null;}
+     finally{pollInFlight=null;}
+   })();
+   await pollInFlight;
+ }
+ async function skipTrack(op){
+   if(!window.__myWaveProfile070.ready)throw Error('Spotify account unavailable');
+   const before=state?.data?.item, identity=router;
+   await rpc(op);
+   // Only the swipe waits for a new snapshot. Never reissue a native skip.
+   for(let attempt=0;attempt<5;attempt++){
+     await pollInFlight;
+     if(!window.__myWaveProfile070.ready||router!==identity)throw Error('Spotify account unavailable');
+     await poll();
+     if(!window.__myWaveProfile070.ready||router!==identity)throw Error('Spotify account unavailable');
+     const item=state?.data?.item;
+     if(item?.uri&&(item.uri!==before?.uri||item.uid!==before?.uid))return;
+     if(attempt<4)await new Promise(resolve=>setTimeout(resolve,150));
+   }
+   throw Error('Spotify не подтвердил переключение трека');
+ }
+ window.__mwSwipeTrack713=dir=>skipTrack(dir<0?'next':'back');
  async function command(op,args={}){if(!window.__myWaveProfile070.ready)throw Error('Spotify account unavailable');await rpc(op,args);await poll();}
  const S=window.Spicetify={React:window.React,ReactDOM:window.ReactDOM,Player:P,get Queue(){return state?.queueVisible?{nextTracks:state.next,prevTracks:state.prev}:undefined;},CosmosAsync:{get:url=>rpc('get',{url})},Platform:{LibraryAPI:{getTracks:({limit=100,offset=0}={})=>rpc('library',{limit,offset})},RootlistAPI:{getContents:()=>rpc('rootlist')},PlaylistAPI:{getContents:(uri,{limit=45,offset=0}={})=>rpc('library',{uri,limit,offset})},History:{location:{pathname:'/my-wave'},listen(){return ()=>{};},push(path){if(path==='/my-wave')this.location.pathname=path;}},LocalStorageAPI:{get namespace(){return accountReady?account:'';}}},Locale:{get _locale(){return navigator.language;}},ContextMenu:{Item:class{constructor(label,fn,visible){this.fn=fn;this.visible=visible;}register(){menus.push(this);}}},getAudioData:uri=>rpc('get',{url:'https://api.spotify.com/v1/audio-analysis/'+uri.split(':').pop()}),addToQueue:items=>command('add',{items}),removeFromQueue:items=>command('remove',{items}),showNotification:msg=>native.notify(String(msg).slice(0,300))};
 

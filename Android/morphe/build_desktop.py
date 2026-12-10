@@ -28,7 +28,7 @@ def build():
     # Group only the title, subtitle and controls in a stage of exactly the orb height.
     a="h('div',{className:'mw-center mw-center733'},"
     assert pres.count(a)==1
-    pres=pres.replace(a,a+"h('div',{className:'mw-mobile-hero-main'+(settings?' mw-mobile-tune-open':''),...window.__mwHeroGestureProps(()=>!busy&&!!now.uri,dir=>Promise.resolve(dir<0?P.next():P.back()).catch(e=>notifyLocal085('Spotify не выполнил действие: '+e.message)))},",1)
+    pres=pres.replace(a,a+"h('div',{className:'mw-mobile-hero-main'+(settings?' mw-mobile-tune-open':''),...window.__mwHeroGestureProps(()=>!busy&&!!now.uri,dir=>window.__mwSwipeTrack713(dir).catch(e=>notifyLocal085('Spotify не выполнил действие: '+e.message)))},",1)
     b="        notices085.toasts.length?"
     assert pres.count(b)==1
     pres=pres.replace(b,"        ),\n"+b,1)
@@ -138,12 +138,17 @@ def build():
     pres=pres[:a]+" const statsPage=R.useRef(0);const syncStats=e=>{const el=e.currentTarget,step=el.clientWidth+12;if(step<=0)return;const best=Math.max(0,Math.min(3,Math.round(el.scrollLeft/step)));if(best!==statsPage.current){statsPage.current=best;setPage(best);}};"+pres[b:]
     pres=pres.replace("className:'mw-hero '+(waveRunning?", "className:'mw-hero '+((aiVisible083||notices085.toasts.length)&&!settings?'mw-mobile-feedback078 ':'')+(waveRunning?")
     pres=pres.replace('if(window.__myWaveMini090)return;', 'if(window.__mwAndroidPresentation078)return;window.__mwAndroidPresentation078=true;')
-    # 0.7.12: only transport content changes; the orb markup and visual hooks are unchanged.
+    # 0.7.13: keep one mounted player layout; use the existing controls and actions.
     a=pres.index('function MyWaveApp()');pres=pres[:a]+(BASE/'morphe/now-playing.js').read_text()+'\n'+pres[a:]
-    old="h('div',{className:'mw-hero-actions733'+(settings?' mw-actions-open733':'')},"
-    new="h('div',{className:'mw-hero-actions733'+(settings?' mw-actions-open733':'')+(waveRunning&&now.uri?' mw-now-active712':'')},waveRunning&&now.uri?h(MyWaveNowPlaying712,{now,playing,busy,onToggle:toggleWave,onError:notifyLocal085}):null,"
-    assert pres.count(old)==1
-    pres=pres.replace(old,new,1)
+    a=pres.index("        h('div',{className:'mw-hero-heading733'}")
+    b=pres.index('        ),\n        ),',a)
+    lines=pres[a:b].splitlines()
+    assert len(lines)==6 and 'mw-hero-play733' in lines[3] and 'mw-context-pill' in lines[4] and 'mw-ai-toggle083' in lines[5]
+    large,mode,ai=[line.strip().removesuffix(',') for line in lines[3:]]
+    pres=pres[:a]+"        h(MyWaveNowPlaying712,{now,playing:waveIsPlaying733,busy,onToggle:toggleWave,onError:notifyLocal085,largePlay:"+large+",modeControl:"+mode+",aiControl:"+ai+"}),\n"+pres[b+len('        ),\n'):]
+    pres=pres.replace("const n={uri:item.uri||'',title:","const n={uri:item.uri||'',uid:item.uid||'',title:",1)
+    # Propagate native swipe errors so the outgoing card is restored immediately.
+    pres=pres.replace(".catch(e=>notifyLocal085('Spotify не выполнил действие: '+e.message)))", ".catch(e=>{notifyLocal085('Spotify не выполнил действие: '+e.message);throw e;}))",1)
     # Keep the dormant desktop-only fallback profile implementation out of the bundle.
     pres=(BASE/'morphe/visual-runtime.js').read_text()+'\n'+pres
     pre=s[start:s.index('\n',start)] # only locale helper; the Android account bridge is the sole profile implementation
