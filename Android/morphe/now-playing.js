@@ -45,13 +45,20 @@ function MyWaveNowPlaying712({now,playing,running,busy,onToggle,onError,largePla
    }catch(e){if(alive.current&&liveUri.current===uri)onError('Spotify не сохранил изменение медиатеки: '+e.message);}
    finally{pending.current=false;if(alive.current){setSaving(false);if(liveUri.current!==uri&&/^spotify:track:[A-Za-z0-9]{22}$/.test(liveUri.current)){const current=liveUri.current,ticket=++membershipVersion.current;P.getHeartForTrack(current).then(v=>{if(alive.current&&liveUri.current===current&&membershipVersion.current===ticket&&!pending.current)setLiked(v);}).catch(()=>{});}}}
  };
- const validCover=now.image&&broken!==now.image;
+ // Subscribe to the presentation-only preloader. A confirmed upcoming URI can
+ // reuse its already decoded image even if the native metadata has not caught up.
+ const artCache=window.__mwArtwork715;
+ const subscribe=R.useCallback(fn=>artCache?.subscribe(uri=>{if(!uri||uri===now.uri)fn();})||(()=>{}),[artCache,now.uri]);
+ const snapshot=R.useCallback(()=>artCache?.source(now.uri)||'', [artCache,now.uri]);
+ const prefetched=R.useSyncExternalStore(subscribe,snapshot,snapshot);
+ const coverUrl=prefetched||now.image||'';
+ const validCover=coverUrl&&broken!==coverUrl;
  return h('div',{className:'mw-hero-actions733 mw-player713'+(active?' mw-now-active713':''),role:'group','aria-label':'Управление волной'},
    h('div',{className:'mw-track-motion712',ref:motion},
-     h('div',{className:'mw-hero-heading733 mw-player-heading713'},h('h2',{key:active?(now.uri||'playing'):'paused',className:'mw-player-heading-text713','aria-live':'polite'},active?(now.title||'Моя волна'):'Моя волна')),
+     h('div',{className:'mw-hero-heading733 mw-player-heading713'},h('h2',{className:'mw-player-heading-text713 mw-player-heading715','aria-label':active?(now.title||'Моя волна'):'Моя волна'},h('span',{className:'mw-heading-idle715','aria-hidden':active},'Моя волна'),h('span',{className:'mw-heading-track715','aria-hidden':!active},now.title||'Моя волна'))),
      h('div',{className:'mw-player-stage713'},
        h('div',{className:'mw-player-large713',ref:node=>{if(node)node.inert=active;},'aria-hidden':active},large),
-       h('div',{className:'mw-player-cover713','aria-hidden':!active},h('div',{className:'mw-track-art712'},validCover?h('img',{key:now.image,src:now.image,alt:'',draggable:false,onError:()=>setBroken(now.image)}):h('svg',{viewBox:'0 0 24 24',width:32,height:32,fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},h('path',{d:'M9 18V5l12-2v13M9 18c0 3-6 4-6 0s6-4 6 0m12-2c0 3-6 4-6 0s6-4 6 0'})))),
+       h('div',{className:'mw-player-cover713','aria-hidden':!active},h('div',{className:'mw-track-art712'},validCover?h('img',{key:coverUrl,src:coverUrl,alt:'',draggable:false,loading:'eager',decoding:'async',fetchpriority:'high',onLoad:()=>setBroken(v=>v===coverUrl?'':v),onError:()=>setBroken(coverUrl)}):h('svg',{viewBox:'0 0 24 24',width:32,height:32,fill:'none',stroke:'currentColor',strokeWidth:1.6,'aria-hidden':true},h('path',{d:'M9 18V5l12-2v13M9 18c0 3-6 4-6 0s6-4 6 0m12-2c0 3-6 4-6 0s6-4 6 0'})))),
        aiControl?h('div',{className:'mw-player-ai713'},aiControl):null
      )
    ),

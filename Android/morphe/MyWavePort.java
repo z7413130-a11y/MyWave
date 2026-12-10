@@ -62,6 +62,8 @@ public final class MyWavePort {
     // the two transport commands; actual playback remains Spotify-owned.
     private static final ExecutorService TRANSPORT=Executors.newSingleThreadExecutor();
     private static final ExecutorService STATE=Executors.newSingleThreadExecutor();
+    // Low-priority artwork metadata may not occupy player/queue or ordinary library workers.
+    private static final ExecutorService ARTWORK=Executors.newFixedThreadPool(2);
     private MyWavePort(){}
     static void main(){if(Looper.myLooper()!=Looper.getMainLooper())throw new IllegalStateException("MyWave requires main thread");}
     public static final class MountedPage implements AutoCloseable {
@@ -177,7 +179,7 @@ public final class MyWavePort {
         @JavascriptInterface public void notify(String msg){session.view.post(()->Toast.makeText(app,msg,Toast.LENGTH_SHORT).show());}
         @JavascriptInterface public void request(String id,String op,String json){
             if(id==null||!id.matches("[0-9]{1,16}")||json==null||json.length()>300000)return;long generation=epoch;
-            (op.equals("state")?STATE:op.equals("pause")||op.equals("resume")?TRANSPORT:op.equals("play")||op.equals("next")||op.equals("back")||op.equals("add")||op.equals("remove")?PLAYER:IO).execute(()->{
+            (op.equals("artwork")?ARTWORK:op.equals("state")?STATE:op.equals("pause")||op.equals("resume")?TRANSPORT:op.equals("play")||op.equals("next")||op.equals("back")||op.equals("add")||op.equals("remove")?PLAYER:IO).execute(()->{
                 JSONObject result=new JSONObject();try{JSONObject args=new JSONObject(json);String router=identity();if(router.isEmpty()||generation!=epoch)throw new IllegalStateException("Spotify disconnected");
                     boolean profile=op.equals("profile");if(!profile&&!router.equals(verifiedRouter))throw new IllegalStateException("Spotify account not verified");
                     Object value=run(op,args,router);if(!router.equals(identity())||generation!=epoch)throw new IllegalStateException("Spotify session changed");if(profile&&value instanceof JSONObject&&!((JSONObject)value).optString("id").isEmpty())verifiedRouter=router;
@@ -251,7 +253,7 @@ public final class MyWavePort {
         }
         private String track(String u){if(u==null||!u.matches(TRACK))throw new IllegalArgumentException("Unsupported track URI");return u;}
         private Object run(String op,JSONObject a,String r)throws Exception{
-            switch(op){case "profile": {String user=MyWaveAccount.username();check(r);if(user.isEmpty())throw new IllegalStateException("Spotify account not ready");return new JSONObject().put("id",user);}case "seed":return takeSeed(r);case "get":return cosmos(r,a.getString("url"));case "library":return library(r,a);case "rootlist":return rootlist(r);case "state":return state(r);case "http":return http(a);case "play":command(r,"Play",Esperanto.playContext(track(a.getString("uri")),null));break;case "pause":command(r,"Pause",Esperanto.resumeHere());break;case "resume":command(r,"Resume",Esperanto.resumeHere());break;case "next":command(r,"SkipNext",Esperanto.skipNext());break;case "back":skipPrevious(r);break;case "liked":return likedTrack(r,a.getString("uri"));case "like":return saveTrack(r,a.getString("uri"),a.getBoolean("liked"));
+            switch(op){case "profile": {String user=MyWaveAccount.username();check(r);if(user.isEmpty())throw new IllegalStateException("Spotify account not ready");return new JSONObject().put("id",user);}case "seed":return takeSeed(r);case "get":return cosmos(r,a.getString("url"));case "artwork":return rest(r,"https://api.spotify.com/v1/tracks/"+id(track(a.getString("uri"))));case "library":return library(r,a);case "rootlist":return rootlist(r);case "state":return state(r);case "http":return http(a);case "play":command(r,"Play",Esperanto.playContext(track(a.getString("uri")),null));break;case "pause":command(r,"Pause",Esperanto.resumeHere());break;case "resume":command(r,"Resume",Esperanto.resumeHere());break;case "next":command(r,"SkipNext",Esperanto.skipNext());break;case "back":skipPrevious(r);break;case "liked":return likedTrack(r,a.getString("uri"));case "like":return saveTrack(r,a.getString("uri"),a.getBoolean("liked"));
                 case "add": {JSONArray items=a.getJSONArray("items");if(items.length()>30)throw new IllegalArgumentException();Esperanto.PlayerState s=Esperanto.parseState(snapshot(r));if(!s.noPlayNext.isEmpty()||!s.noQueueView.isEmpty())throw new IllegalStateException("Spotify queue restricted");for(int i=0;i<items.length();i++)command(r,"AddToQueue",MyWaveQueue.add(track(items.getJSONObject(i).getString("uri"))));break;}
                 case "remove":{JSONArray items=a.getJSONArray("items");Set<String> keys=new HashSet<>();for(int i=0;i<items.length();i++){JSONObject x=items.getJSONObject(i);String uid=x.getString("uid");if(uid.isEmpty())throw new IllegalArgumentException();keys.add(track(x.getString("uri"))+"\n"+uid);}byte[] raw=snapshot(r);if(!Esperanto.parseState(raw).noQueueView.isEmpty())throw new IllegalStateException("Spotify queue restricted");byte[] request=MyWaveQueue.parse(raw).remove(keys);if(request!=null)command(r,"SetQueue",request);break;}
                 default:throw new IllegalArgumentException("Unsupported bridge operation");}return true;

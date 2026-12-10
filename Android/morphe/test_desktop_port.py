@@ -10,7 +10,7 @@ assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
 for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','__mwNativePreferences','mwMobileDraft078']:
     assert name in g,name
-assert '0.7.14 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
+assert '0.7.15 / 0.9.3 AI Beta' in (here/'MyWaveNativeSettings.java').read_text()
 assert 'mwSpotifyPreferences726' not in g
 assert 'mwMiniDraft090' not in g and 'mw-full-footer070' not in g and 'mw-mini-now090' not in g
 assert 'mw-mini-fallback091' not in mobile_styles()
@@ -55,6 +55,8 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['node',str(here/'test_track_like.mjs')],check=True)
     subprocess.run(['node',str(here/'test_play_transport.mjs')],check=True)
     subprocess.run(['node',str(here/'test_visual_runtime.mjs')],check=True)
+    subprocess.run(['node',str(here/'test_artwork_cache.mjs')],check=True)
+    subprocess.run(['node','--check',str(here/'artwork-cache.js')],check=True)
     settings=(pkg.parent/'settings'/'SpicetifySettingsScreen.java').read_text()
     assert settings.count('        if (!any) {\n            TextView empty')==1
     assert 'MyWavePort;->openSettings(Landroid/app/Activity;)V' in (here/'standalone.py').read_text()

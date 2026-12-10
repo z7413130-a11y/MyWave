@@ -21,7 +21,7 @@ with sync_playwright() as pw:
         assert save['x']+save['width']<=w and ai['x']+ai['width']<=w,(w,ai,save)
         assert page.locator('.mw-player-small713').evaluate('e=>getComputedStyle(e).backgroundColor')=='rgb(30, 215, 96)'
         assert page.locator('.mw-player-save713').evaluate('e=>getComputedStyle(e).backgroundColor')==page.locator('.mw-context-pill').evaluate('e=>getComputedStyle(e).backgroundColor')
-        assert page.locator('.mw-player-stage713').evaluate('e=>parseFloat(getComputedStyle(e).transitionDuration)')>=.5
+        assert page.locator('.mw-player-stage713').evaluate('e=>parseFloat(getComputedStyle(e).transitionDuration)')>=.30
         assert page.locator('.mw-context-label').evaluate('e=>e.scrollWidth<=e.clientWidth+1&&getComputedStyle(e).whiteSpace==="normal"')
         page.locator('.mw-player713').evaluate("e=>e.classList.remove('mw-now-active713')");page.wait_for_timeout(600)
         large=page.locator('.mw-hero-play733').bounding_box();assert abs(large['x']+large['width']/2-w/2)<2,(w,large)

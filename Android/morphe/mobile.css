@@ -232,3 +232,22 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 #mywave-root .mw-player713.mw-now-active713 .mw-player-small713,#mywave-root .mw-player713.mw-now-active713 .mw-player-save713{transition-delay:0s;}
 #mywave-root .mw-root .mw-player713 .mw-player-save713,#mywave-root .mw-root .mw-player713 .mw-player-save713:hover{background:rgba(48,48,48,.76);border:0;border-radius:999px;box-shadow:none;}
 @media(prefers-reduced-motion:reduce){#mywave-root .mw-player713 *,#mywave-root .mw-player713 .mw-player-stage713{animation:none!important;transition:none!important;}}
+
+/* 0.7.15: reference-matched two-phase control transition. The animated orb,
+   its color layers, dimensions and animation clocks are deliberately untouched. */
+#mywave-root .mw-player713 .mw-player-heading713 h2.mw-player-heading715{display:grid;grid-template-columns:minmax(0,1fr);position:relative;width:100%;animation:none;}
+#mywave-root .mw-player713 .mw-player-heading715>span{grid-area:1/1;text-align:center;min-width:0;overflow-wrap:anywhere;transition:opacity .13s ease-out,transform .15s ease-out;}
+#mywave-root .mw-player713 .mw-player-heading715>span.mw-heading-idle715{opacity:1;transform:scale(1);transition:opacity .20s ease-out .12s,transform .24s cubic-bezier(.2,.8,.2,1) .10s;}
+#mywave-root .mw-player713 .mw-player-heading715>span.mw-heading-track715{position:absolute;inset:0 auto auto 0;width:100%;opacity:0;transform:scale(.97);pointer-events:none;}
+#mywave-root .mw-player713.mw-now-active713 .mw-player-heading715>span.mw-heading-idle715{position:absolute;inset:0 auto auto 0;width:100%;opacity:0;transform:scale(.97);pointer-events:none;transition:opacity .13s ease-out,transform .15s ease-out;}
+#mywave-root .mw-player713.mw-now-active713 .mw-player-heading715>span.mw-heading-track715{position:relative;inset:auto;opacity:1;transform:scale(1);pointer-events:auto;transition:opacity .20s ease-out .12s,transform .24s cubic-bezier(.2,.8,.2,1) .10s;}
+#mywave-root .mw-player713 .mw-player-stage713{transition:height .34s cubic-bezier(.22,.75,.22,1);}
+#mywave-root .mw-player713 .mw-player-large713{transition:opacity .19s ease-out .10s,transform .24s cubic-bezier(.2,.8,.2,1) .08s;}
+#mywave-root .mw-player713.mw-now-active713 .mw-player-large713{opacity:0;transform:scale(.78);transition:opacity .13s ease-out,transform .17s ease-out;}
+#mywave-root .mw-player713 .mw-player-cover713{transform:scale(.83);transition:opacity .13s ease-out,transform .17s ease-out;}
+#mywave-root .mw-player713.mw-now-active713 .mw-player-cover713{opacity:1;transform:scale(1);transition:opacity .22s ease-out .10s,transform .25s cubic-bezier(.2,.8,.2,1) .09s;}
+#mywave-root .mw-player713 .mw-track-art712 img{animation:none;}
+#mywave-root .mw-player713 .mw-player-row713{transition:grid-template-columns .34s cubic-bezier(.22,.75,.22,1),gap .34s ease,max-width .34s ease;}
+#mywave-root .mw-player713 .mw-player-small713,#mywave-root .mw-player713 .mw-player-save713{transition:opacity .13s ease-out,transform .20s ease-out,visibility 0s linear .20s;}
+#mywave-root .mw-player713.mw-now-active713 .mw-player-small713,#mywave-root .mw-player713.mw-now-active713 .mw-player-save713{transition:opacity .20s ease-out .12s,transform .24s cubic-bezier(.2,.8,.2,1) .10s,visibility 0s;}
+@media(prefers-reduced-motion:reduce){#mywave-root .mw-player713 *,#mywave-root .mw-player713 .mw-player-stage713{animation:none!important;transition:none!important;}}
