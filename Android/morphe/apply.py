@@ -9,7 +9,7 @@ if (up/'.git').exists():
 pkg=up/'extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions'
 registry=pkg/'Extensions.java'
 s=registry.read_text()
-assert 'MyWavePort' not in s, 'Use the clean pinned upstream; MyWave must not be registered in Settings'
+assert 'MyWavePort' not in s, 'Use the clean pinned upstream; Wave must not be registered as a playback entry in Settings'
 # Build from the original PC code; the old preview is not packaged.
 from build_desktop import build
 react_dir=root/'morphe'/'node_modules'
@@ -18,7 +18,7 @@ reactdom=(react_dir/'react-dom/umd/react-dom.production.min.js').read_text()
 js='\n;\n'.join([react,reactdom,(root/'morphe/android-adapter.js').read_text(),build()])
 css=(root/'desktop-093/style.css').read_text()+'\n'+(root/'morphe/mobile.css').read_text()
 assert '</script' not in js.lower()
-html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.scdn.co https://mosaic.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://seed-mix-image.spotifycdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'"><style>'''+css+'''</style></head><body><div id="mywave-root"></div><section id="mywave-settings-shell" hidden><header><button type="button" aria-label="Назад" onclick="window.__mwSettings(false)">‹</button><h1>MyWave</h1></header><div id="mywave-preferences" hidden></div></section><script>'''+js+'''</script></body></html>'''
+html='''<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta http-equiv="Content-Security-Policy" content="default-src 'none'; script-src 'unsafe-inline'; style-src 'unsafe-inline'; img-src data: https://i.scdn.co https://mosaic.scdn.co https://image-cdn-ak.spotifycdn.com https://image-cdn-fa.spotifycdn.com https://seed-mix-image.spotifycdn.com; connect-src 'none'; base-uri 'none'; form-action 'none'"><style>'''+css+'''</style></head><body><div id="mywave-root"></div><section id="mywave-settings-shell" hidden><header><button type="button" aria-label="Назад" onclick="MyWaveAndroid.closeSettings()">‹</button><h1>MyWave</h1></header><div id="mywave-preferences" hidden></div></section><script>'''+js+'''</script></body></html>'''
 encoded=base64.b64encode(html.encode()).decode()
 chunks=textwrap.wrap(encoded,8000)
 java='package app.spicetify.extension.spotify.extensions;\nfinal class MyWavePage { static String html() { StringBuilder b = new StringBuilder();\n'+''.join('b.append("'+c+'");\n' for c in chunks)+'return new String(android.util.Base64.decode(b.toString(), android.util.Base64.DEFAULT), java.nio.charset.StandardCharsets.UTF_8); } }\n'
@@ -32,6 +32,13 @@ b=b.replace(marker,marker+'''
     static String myWaveIdentity() { CosmosRouter current = router; return current == null || destroyed(current) ? "" : MyWaveAccount.identity(Integer.toHexString(System.identityHashCode(current))); }
 ''')
 bridge.write_text(b)
+# Only configuration is exposed inside Spotify's existing Spicetify settings.
+settings=pkg.parent/'settings'/'SpicetifySettingsScreen.java'
+text=settings.read_text()
+marker='        if (!any) {\n            TextView empty'
+assert text.count(marker)==1
+text=text.replace(marker,'        if (app.spicetify.extension.spotify.extensions.MyWavePort.isInstalled()) {\n            any = true;\n            SpotifyStyle.categoryRow(content, "encore_icon_edit_24", "MyWave",\n                "ru".equals(java.util.Locale.getDefault().getLanguage()) ? "Настройки волны и ИИ" : "Wave and AI preferences",\n                view -> app.spicetify.extension.spotify.extensions.MyWavePort.openSettings(activity));\n        }\n'+marker)
+settings.write_text(text)
 from patch_menus import patch as patch_menus
 patch_menus(pkg/'ExtensionMenus.java')
 (pkg/'MyWavePage.java').write_text(java)

@@ -1,4 +1,4 @@
-name: MyWave Android - Session and stock screens
+name: MyWave Android - Mobile UI and native library
 on:
   workflow_dispatch:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test desktop source, queue adapter and native session
+      - name: Test desktop source, native session, queue and mobile settings
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -69,11 +69,11 @@ jobs:
                       assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
                   extension = z.read('extensions/spotify.mpe')
                   assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
-                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed']:
+                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed', b'openSettings', b'closeSettings', b'Wave and AI preferences']:
                       assert symbol in extension, f'Missing {symbol!r} in the Spotify extension'
                   assert b'https://api.spotify.com/v1/me\x00' not in extension, 'Obsolete bridge profile gate'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: Desktop Port, queue bridge, native navigation and account hook verified')
+                  print(f'{f.name}: native navigation, account hook and Spotify settings entry verified')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -98,7 +98,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.1
+          name: MyWave-Android-Morphe-0.7.2
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/LICENSE

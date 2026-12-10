@@ -1,3 +1,16 @@
+# MyWave Android 0.7.2 — Mobile UI & native library
+
+Target: Spotify 9.2.4.2644 (148916300), unchanged 0.9.3 desktop engine/AI/source. This is a source candidate; not a compiled or device-verified APK.
+
+- Removed the settings gear and fullscreen action from the mobile React header. No fullscreen action on mobile. Actual preferences now open from Spotify Settings → Spicetify → MyWave, with no route to the Wave screen from preferences. A single WebView preserves the engine and account settings; native Back closes preferences, restoring Wave scroll position when applicable.
+- A dedicated viewport-height vertical scroll container, ancestor touch-intercept protection, safe-area padding and bottom clearance for the native navigation bar. Heading, subtitle and playback controls are centered in a stage of exactly the same height as the wave animation; expanded controls extend below it.
+- Added the desktop engine's previously missing `RootlistAPI` and `PlaylistAPI` via the pinned upstream native YourLibrary and Playlist services. No ranking or playback policy changes. State polling runs on a separate executor from serialized player mutations, so waiting for GetState cannot occupy the mutation worker. Errors preserve a sanitized service/method and HTTP status where available; no tokens logged.
+- Stock Home/playlist playback failure **not confirmed fixed**. The report and screenshots do not prove whether the problem is due to the patched APK, Spotify account/service, old client compatibility, or network. Do not mark the release verified just because CI builds an MPP. Compare original APK, Spicetify-only and MyWave-only (with dependencies) on the same connection/account and log `adb logcat -s MyWave Spicetify` plus the original app errors. Do not bypass Spotify playback restrictions or rewrite stock Home data. Native routes unchanged from 0.7.1, unrelated optional patches off by default.
+
+Tests: run `node --test Android/tests/*.test.mjs` and `python Android/morphe/test_desktop_port.py <pinned-upstream>`. CI `.github/workflows/android-morphe.yml` builds MyWave-Android-Morphe-0.7.2. User-device checks: stock Home, Search, Library and playback; native Wave, vertical scrolling, settings from Spotify, AI and queue. A successful build alone is insufficient.
+
+## Prior version notes (historical)
+
 # MyWave Android 0.7.1 — native session and stock-screen isolation
 
 Base: Android 0.7.0 / desktop 0.9.3 AI Beta. Target remains Spotify 9.2.4.2644 (148916300).
