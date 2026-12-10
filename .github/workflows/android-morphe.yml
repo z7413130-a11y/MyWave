@@ -46,12 +46,27 @@ jobs:
       - name: Verify mobile bundle
         run: |
           python3 - <<'PY'
+          import os
+          import re
+          import subprocess
           from pathlib import Path
+          from tempfile import TemporaryDirectory
           from zipfile import ZipFile
-          p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
-          assert p, 'No Morphe bundle'
-          for f in p:
-              with ZipFile(f) as z: assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
+
+          bundles = list(Path('upstream/patches/build/libs').glob('*.mpp'))
+          assert len(bundles) == 1, f'Expected one Morphe bundle, got {bundles}'
+          dexdump = Path(os.environ['ANDROID_HOME']) / 'build-tools/35.0.0/dexdump'
+          with ZipFile(bundles[0]) as bundle, TemporaryDirectory() as temp_dir:
+              dex = Path(temp_dir) / 'classes.dex'
+              dex.write_bytes(bundle.read('classes.dex'))
+              listing = subprocess.check_output([dexdump, '-d', dex], text=True, errors='replace')
+              classes = re.split(r'^Class #\d+', listing, flags=re.MULTILINE)
+              assert any(re.search(r"Class descriptor[^\n]*MyWavePatchKt", block)
+                         and 'getExtensionsPatch' in block and 'dependsOn' in block
+                         for block in classes), 'MyWave patch dependency missing from the mobile DEX'
+              extension = bundle.read('extensions/spotify.mpe')
+              assert extension.startswith(b'dex\n') and b'MyWaveNavigation;' in extension, 'MyWave navigation missing from Spotify extension DEX'
+          print(f'{bundles[0].name}: MyWave -> Spicetify extensions; navigation DEX present')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -64,6 +79,8 @@ jobs:
           pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
           files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveNavigation.java'])
           files.add('extensions/extension/src/test/java/app/spicetify/extension/spotify/extensions/MyWaveNavigationTest.java')
+          files.add('patches/src/main/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatch.kt')
+          files.add('patches/src/test/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatchTest.kt')
           with ZipFile('morphe-mywave-source.zip','w',ZIP_DEFLATED) as z:
               for name in sorted(files):
                   p=root/name
@@ -71,7 +88,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.5.1
+          name: MyWave-Android-Morphe-0.5.2
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/LICENSE

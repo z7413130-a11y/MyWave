@@ -12,3 +12,14 @@ test('MyWave has only a navigation entry, not a settings port',()=>{
   assert.match(nav,/library==search\+1/);
   assert.match(page,/private static Dialog openPage\(Activity host/);
 });
+test('MyWave is selected separately from Spicetify, with a compile-time flag',()=>{
+  const patch=read('MyWavePatch.kt'), apply=read('apply.py');
+  assert.match(patch,/name = "MyWave"/);
+  assert.match(patch,/default = false/);
+  assert.match(patch,/dependsOn\(extensionsPatch\)/);
+  assert.match(patch,/execute \{ enableSetting\("myWave"\) \}/);
+  assert.match(apply,/public static boolean myWave\(\).*return false/s);
+  assert.match(apply,/InstalledPatches\.myWave\(\)/);
+  assert.match(apply,/if \('\+flag\+'\) MyWaveNavigation\.resumed\(activity\)/);
+  assert.match(apply,/if \('\+flag\+'\) MyWaveNavigation\.paused\(activity\)/);
+});

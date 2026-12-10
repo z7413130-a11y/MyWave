@@ -1,4 +1,4 @@
-/* MyWave Android 0.5.1. GPL-3.0 integration with Morphe's ActivityTracker.
+/* MyWave Android 0.5.2. GPL-3.0 integration with Morphe's ActivityTracker.
  * Only inserts into a positively identified horizontal, equally weighted native tab row.
  * Unknown layouts are left alone; the tab is the only entry point. */
 package app.spicetify.extension.spotify.extensions;
@@ -32,13 +32,18 @@ final class MyWaveNavigation {
     private static WaveTab tab;
     private static Dialog page;
     private static boolean scheduled;
+    private static String lastStatus;
+    private static void status(String message) {
+        if (!message.equals(lastStatus)) { lastStatus = message; Log.i("MyWave", message); }
+    }
     private static final Runnable UPDATE = () -> { scheduled = false; refresh(); };
     private static final ViewTreeObserver.OnGlobalLayoutListener LAYOUT = MyWaveNavigation::schedule;
     private MyWaveNavigation() {}
 
     static void resumed(Activity activity) {
         try {
-            if (host.get() != activity) detach();
+            if (host.get() != activity) { detach(); lastStatus = null; }
+            status("MyWave patch active; observing navigation");
             host = new WeakReference<>(activity);
             View decor = activity.getWindow().getDecorView();
             if (observed != decor) {
@@ -71,15 +76,16 @@ final class MyWaveNavigation {
             Activity activity = host.get();
             if (activity == null || activity.isFinishing() || activity.isDestroyed()) { remove(); return; }
             View bar = bar(activity, "navigation_bar");
-            if (!visible(bar)) { remove(); return; }
+            if (!visible(bar)) { remove(); status("Waiting for visible navigation_bar"); return; }
             if (tab != null && tab.getParent() instanceof LinearLayout && tab.isAttachedToWindow() && descendantOf(tab, bar)) return;
             remove();
             Slot slot = findRow(bar, 0);
-            if (slot == null) return;
+            if (slot == null) { status("navigation_bar found; unsupported tab row: " + bar.getClass().getName()); return; }
             WaveTab button = new WaveTab(activity);
             LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(0, slot.height, slot.weight);
             slot.row.addView(button, slot.index, lp);
             tab = button;
+            status("Wave tab inserted");
             button.setOnClickListener(v -> open(activity, button));
         } catch (Throwable e) { remove(); Log.w("MyWave", "Navigation unsupported", e); }
     }
