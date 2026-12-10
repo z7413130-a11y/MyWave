@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+const calls=[];let ctx,deny=false;
+const native={identity:()=> 'router:1',request(id,op,json){const args=JSON.parse(json);calls.push({op,args});queueMicrotask(()=>ctx.__mwReply(id,JSON.stringify(op==='like'&&deny?{ok:false,error:'Spotify library request failed (HTTP 403)'}:{ok:true,value:op==='profile'?{id:'alice'}:op==='state'?{data:{item:{uri:'spotify:track:0123456789012345678901'}},liked:false}:true})));},reload(){},notify(){}};
+ctx=vm.createContext({MyWaveAndroid:native,setInterval(){},setTimeout,clearTimeout,document:{},Map,Set,console});ctx.window=ctx;vm.runInContext(src,ctx);await new Promise(r=>setTimeout(r,0));
+const p=ctx.Spicetify.Player,uri='spotify:track:0123456789012345678901';
+await p.setHeart(uri,true);await p.setHeart(uri,false);assert.deepEqual(calls.filter(c=>c.op==='like'),[{op:'like',args:{uri,liked:true}},{op:'like',args:{uri,liked:false}}]);
+await assert.rejects(p.setHeart('spotify:album:0123456789012345678901',true),/Unsupported track URI/);
+await assert.rejects(p.setHeart(uri,'true'),/Unsupported track URI/);
+deny=true;await assert.rejects(p.setHeart(uri,true),/HTTP 403/);assert.equal(calls.filter(c=>c.op==='like').length,3);
+console.log('PASS: save/remove explicit track, no mutation on invalid inputs, server denial propagated');

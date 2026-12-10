@@ -138,6 +138,12 @@ def build():
     pres=pres[:a]+" const statsPage=R.useRef(0);const syncStats=e=>{const el=e.currentTarget,step=el.clientWidth+12;if(step<=0)return;const best=Math.max(0,Math.min(3,Math.round(el.scrollLeft/step)));if(best!==statsPage.current){statsPage.current=best;setPage(best);}};"+pres[b:]
     pres=pres.replace("className:'mw-hero '+(waveRunning?", "className:'mw-hero '+((aiVisible083||notices085.toasts.length)&&!settings?'mw-mobile-feedback078 ':'')+(waveRunning?")
     pres=pres.replace('if(window.__myWaveMini090)return;', 'if(window.__mwAndroidPresentation078)return;window.__mwAndroidPresentation078=true;')
+    # 0.7.12: only transport content changes; the orb markup and visual hooks are unchanged.
+    a=pres.index('function MyWaveApp()');pres=pres[:a]+(BASE/'morphe/now-playing.js').read_text()+'\n'+pres[a:]
+    old="h('div',{className:'mw-hero-actions733'+(settings?' mw-actions-open733':'')},"
+    new="h('div',{className:'mw-hero-actions733'+(settings?' mw-actions-open733':'')+(waveRunning&&now.uri?' mw-now-active712':'')},waveRunning&&now.uri?h(MyWaveNowPlaying712,{now,playing,busy,onToggle:toggleWave,onError:notifyLocal085}):null,"
+    assert pres.count(old)==1
+    pres=pres.replace(old,new,1)
     # Keep the dormant desktop-only fallback profile implementation out of the bundle.
     pres=(BASE/'morphe/visual-runtime.js').read_text()+'\n'+pres
     pre=s[start:s.index('\n',start)] # only locale helper; the Android account bridge is the sole profile implementation

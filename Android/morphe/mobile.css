@@ -152,3 +152,26 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
    feedback. Keep the existing feedback lift, limited by the actual stage height. */
 #mywave-root .mw-hero.mw-mobile-feedback078 .mw-mobile-hero-main:not(.mw-mobile-tune-open){margin-bottom:calc(-1 * clamp(60px,12vh,96px))}
 #mywave-root .mw-mobile-hero-main.mw-mobile-tune-open{height:auto;min-height:calc(var(--mw-hero-height)/2 + 74px);justify-content:flex-end;padding-top:12px}
+
+/* 0.7.12: animated track controls, not the orb or its palette. */
+#mywave-root .mw-root .mw-hero-actions733.mw-now-active712{grid-template-columns: minmax(0,1fr) 44px;grid-template-rows:auto auto;gap:12px 8px!important;margin-top:18px!important;align-items:center;width:min(100%,340px);}
+#mywave-root .mw-root .mw-hero-actions733.mw-now-active712>.mw-hero-play733{display:none!important}
+#mywave-root .mw-root .mw-hero-actions733.mw-now-active712>.mw-mobile-now712{grid-row:1;grid-column:1/-1;width:100%;min-width:0;justify-self:center;overflow:hidden;padding:0 2px;box-sizing:border-box;animation:mwNowReveal712 .32s cubic-bezier(.2,.8,.2,1) both}
+#mywave-root .mw-root .mw-hero-actions733.mw-now-active712>.mw-tune-trigger734,#mywave-root .mw-root .mw-hero-actions733.mw-now-active712>.mw-context-pill{grid-row:2;grid-column:1/-1;width:min(260px,100%);}
+#mywave-root .mw-root .mw-hero-actions733.mw-now-active712:has(>.mw-ai-toggle083)>.mw-tune-trigger734,#mywave-root .mw-root .mw-hero-actions733.mw-now-active712:has(>.mw-ai-toggle083)>.mw-context-pill{grid-column:1;width:100%}
+#mywave-root .mw-root .mw-hero-actions733.mw-now-active712>.mw-ai-toggle083{grid-row:2;grid-column:2;justify-self:end;margin-left:0}
+#mywave-root .mw-track-motion712{display:flex;flex-direction:column;align-items:center;gap:12px;min-width:0;touch-action:pan-y;transform:translate3d(0,0,0);will-change:transform;}
+#mywave-root .mw-track-art712{width:clamp(72px,24vw,108px);aspect-ratio:1;border-radius:12px;overflow:hidden;background:#272727;box-shadow:0 7px 22px #0005;display:grid;place-items:center;color:#b3b3b3;}
+#mywave-root .mw-track-art712 img{display:block;width:100%;height:100%;object-fit:cover;pointer-events:none;user-select:none;}
+#mywave-root .mw-track-controls712{display:grid;grid-template-columns:44px minmax(0,1fr) 44px;gap:7px;align-items:center;width:100%;}
+#mywave-root .mw-track-round712{display:grid;place-items:center;width:44px;height:44px;border:0;border-radius:50%;background:#ffffff21;color:#fff;padding:0;box-shadow:none;}
+#mywave-root .mw-track-round712:disabled{opacity:.55}
+#mywave-root .mw-track-round712.is-liked712{color:#1ed760}
+#mywave-root .mw-track-title712{min-height:44px;min-width:0;box-sizing:border-box;border-radius:22px;background:#ffffff21;display:flex;align-items:center;justify-content:center;text-align:center;padding:8px 10px;font-size:13px;font-weight:650;line-height:1.25;color:#fff;overflow-wrap:anywhere;}
+#mywave-root .mw-mobile-hero-main.mw-mobile-tune-open:has(.mw-now-active712){min-height: min(340px,var(--mw-hero-height));}
+@keyframes mwNowReveal712{from{opacity:0;transform:translateY(12px) scale(.96)}to{opacity:1;transform:translateY(0) scale(1)}}
+@media(prefers-reduced-motion:reduce){#mywave-root .mw-mobile-now712{animation:none!important}#mywave-root .mw-track-motion712{transition:none!important}}
+
+/* Let taller content grow without moving or resizing the orb itself. */
+#mywave-root .mw-mobile-hero-main:not(.mw-mobile-tune-open):has(.mw-now-active712){height:auto;min-height:var(--mw-hero-height);}
+#mywave-root .mw-hero.mw-mobile-feedback078 .mw-mobile-hero-main:not(.mw-mobile-tune-open):has(.mw-now-active712){margin-bottom:0}

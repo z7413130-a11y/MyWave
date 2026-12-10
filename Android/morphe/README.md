@@ -1,8 +1,16 @@
-# MyWave Android 0.7.10 — Centered Hero Controls
+# MyWave Android 0.7.12 — Animated Track Controls
 
-Base: 0.7.9, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
+Base: 0.7.10, derived from user-confirmed working 0.7.3 Standalone. Target: original Spotify 9.2.4.2644 (148916300).
 
-## 0.7.10 changes
+## 0.7.12 changes
+
+- When the active wave has a current track, show its album art, a compact pause/resume button, full title and save/remove-from-library control. The original central Play stays for the inactive wave. Configure and AI remain available below the track row.
+- Horizontal touch gestures move the track content, never the orb; on confirmed track changes the new content animates in. Cancelled or unconfirmed gestures return to center. Existing next/previous commands and restrictions are preserved.
+- Library mutations use the documented Spotify `/v1/me/library` PUT/DELETE endpoint and the existing authenticated native session, require a successful server response, and do not expose credentials to the WebView. Availability depends on Spotify granting the session the required library scope; not verified on-device.
+- Background, original palette hooks/runtime, waveform sizing, ranking, queue ownership, AI and native navigation remain unchanged. No Spicetify patch dependency.
+- Local generated CSS fixtures and gesture tests: `python3 Android/morphe/test_now_playing_browser.py`. No APK or on-device claim.
+
+## Retained 0.7.10 changes
 
 - Android-only hero controls restyled to match the supplied reference: centered 88 CSS px green play/pause button, larger transport icon, a separate centered 260 px dark mode/configuration pill beneath it, full multiline context title with a close action. AI retains its existing button to the right of the play button only when enabled; it does not shift the centered layout. No change to handlers, recommendations, queue, audio or desktop snapshot.
 - Adjusted feedback lift and expanded tune sizing to keep the taller controls reachable.
@@ -36,7 +44,7 @@ Base: 0.7.9, derived from user-confirmed working 0.7.3 Standalone. Target: origi
 
 `python3 Android/morphe/test_centered_hero_browser.py` checks the centered controls, AI-on/off layout, full mode labels and sizes at 320–430 CSS px in Chromium.
 
-Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.10-Standalone`.
+Run `node --test Android/tests/*.test.mjs` and `python3 Android/morphe/test_desktop_port.py <pinned-upstream>`. Run `python3 Android/morphe/test_stats_carousel_browser.py` and `python3 Android/morphe/test_hero_browser.py` and `python3 Android/morphe/test_feedback_browser.py` with Playwright/Chromium for mobile fixtures. These tests are not Android-device tests. CI `.github/workflows/android-morphe.yml` compiles the patched pinned upstream, verifies the single public patch and absence of obsolete bass code, and archives corresponding source. Artifact name: `MyWave-Android-Morphe-0.7.12-Standalone`.
 
 When updating the repository, remove obsolete files `Android/morphe/MyWaveBass.java`, `MyWaveBassSpectrum.java`, `MyWaveBassSpectrumTest.java`, `verify_pcm_driver.py` and `test_touch_bass.mjs` from that directory. The clean staged upstream build copies only the remaining files.
 
