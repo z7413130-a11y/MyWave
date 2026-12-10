@@ -69,7 +69,7 @@ jobs:
           tweak="$extracted/Library/MobileSubstrate/DynamicLibraries"
           bundle="$extracted/Library/Application Support/MyWave.bundle"
           test -s "$tweak/MyWave.dylib"
-          xcrun lipo -verify_arch arm64 "$tweak/MyWave.dylib"
+          xcrun lipo "$tweak/MyWave.dylib" -verify_arch arm64
           cmp MyWave.plist "$tweak/MyWave.plist"
           diff -qr 'layout/Library/Application Support/MyWave.bundle' "$bundle"
 
