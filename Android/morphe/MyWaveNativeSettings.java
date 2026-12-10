@@ -242,6 +242,6 @@ public final class MyWaveNativeSettings {
         group(tr("Язык и профиль","Language and profile"));
         row(tr("Язык интерфейса","Interface language"),en()?"English":"Русский",null,()->choose(tr("Язык интерфейса","Interface language"),new String[]{"Русский","English"},en()?1:0,i->write("locale",i==0?"ru":"en",true)));
         note(tr("Настройки и статистика разделены по аккаунтам Spotify.","Settings and statistics are separated by Spotify account."));
-        group(tr("Версия MyWave","MyWave version"));row("Android","0.7.15 / 0.9.3 AI Beta",null,null);
+        group(tr("Версия MyWave","MyWave version"));row("Android","0.7.16 / 0.9.3 AI Beta",null,null);
     }
 }

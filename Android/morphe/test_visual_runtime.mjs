@@ -18,14 +18,8 @@ ctx.__mwVisualVisible=true;listeners.get('mywave-visual-visibility078')();assert
 document.hidden=true;value=4;interval();assert.equal(updates,3);
 document.hidden=false;document.listeners.get('visibilitychange')();assert.equal(updates,4);stop();assert.ok(cleared);assert.equal(listeners.size,0);assert.equal(document.listeners.size,0);
 console.log('PASS: smooth envelope, palette deduplication, unchanged snapshot suppression, visibility and listener cleanup');
-// A new track cannot recolor a bank while that bank is visible, including rapid skips.
-const colors=c=>Array(6).fill(c), props=new Map(),heroProps=new Map(),classes=new Set(),pending=new Map();let sequence=0;
-const stage={parentElement:{style:{setProperty:(k,v)=>heroProps.set(k,v)}},style:{setProperty:(k,v)=>props.set(k,v)},classList:{add:k=>classes.add(k),remove:k=>classes.delete(k),toggle:(k,on)=>on?classes.add(k):classes.delete(k)},offsetWidth:300};
-const palette=ctx.mwPaletteBanks079(stage,colors('#111111'),{defer:fn=>{let id=++sequence;pending.set(id,fn);return id;},cancel:id=>pending.delete(id),reduced:()=>false});
-function finish(){const [id,fn]=pending.entries().next().value;pending.delete(id);fn();}
-palette.set(colors('#ff0000'));assert.equal(props.get('--mw-bank-a0'),'#111111');assert.equal(props.get('--mw-bank-b0'),'#ff0000');assert.ok(classes.has('mw-palette-b079'));
-palette.set(colors('#00ff00'));palette.set(colors('#0000ff'));assert.equal(props.get('--mw-bank-b0'),'#ff0000');assert.equal(props.get('--mw-bank-a0'),'#111111');assert.equal(pending.size,1);
-finish();assert.equal(props.get('--mw-bank-b0'),'#ff0000');assert.equal(props.get('--mw-bank-a0'),'#0000ff');assert.equal(classes.has('mw-palette-b079'),false);assert.equal(heroProps.get('--mw-cover-0'),'#ff0000');
-finish();assert.equal(heroProps.get('--mw-cover-0'),'#0000ff');assert.equal(pending.size,0);
-palette.set(colors('#0000ff'));assert.equal(pending.size,0);palette.set(colors('#ffffff'));palette.dispose();assert.equal(pending.size,0);
-console.log('PASS: fixed palette banks, rapid skip coalescing, identical palette deduplication and cleanup');
+assert.deepEqual(Array.from(ctx.mwRGB716('#1ed760')),[30,215,96]);
+assert.deepEqual(Array.from(ctx.mwMix716([0,20,40],[100,40,0],.25)),[25,25,30]);
+assert.equal(ctx.mwEase716(0),0);assert.equal(ctx.mwEase716(.5),.5);assert.equal(ctx.mwEase716(1),1);
+assert.equal(ctx.mwRGBA716([255,30.5,0],.5),'rgba(255,31,0,0.5)');
+console.log('PASS: Spotify idle RGB, interpolation and eased transition boundaries');

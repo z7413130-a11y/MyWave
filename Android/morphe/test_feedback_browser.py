@@ -2,7 +2,7 @@
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from build_desktop import build,mobile_styles
-css=mobile_styles();g=build();a=g.index('const MW_DEFAULT_PALETTE=');b=g.index('// Preserve cloud phase',a);palette=g[a:b]
+css=mobile_styles();g=build();a=g.index('const MW_DEFAULT_PALETTE=');b=g.index('// 0.5.8: read-only discovery cards',a);palette=g[a:b]
 html='''<!doctype html><meta name="viewport" content="width=device-width, initial-scale=1"><style>'''+css+'''</style><div id="mywave-root"><main class="mw-root"><section class="mw-hero"><div class="mw-orb-stage"><div class="mw-orb"></div></div><div class="mw-center mw-center733"><div class="mw-mobile-hero-main"><div class="mw-hero-heading733"><h2>Моя волна</h2></div><p class="mw-hero-subtitle733">Музыка, подобранная для тебя</p><div class="mw-hero-actions733"><button class="mw-hero-play733">Play</button><button class="mw-tune-trigger734">Настроить</button></div></div><div class="mw-toast-stack085"><div class="mw-notice-row086"><div class="mw-notice-clip086"><div class="mw-toast085 is-error">Ошибка</div></div></div></div><div class="mw-ai-reveal083 is-open083"><div class="mw-ai-clip083"><div class="mw-ai-area080"><form class="mw-ai-prompt080"><input placeholder="AI"/></form><small>Описание</small></div></div></div></div></section><div class="mw-extras070" style="min-height:1200px"></div></main></div>'''
 with sync_playwright() as pw:
     browser=pw.chromium.launch(executable_path='/usr/bin/chromium',headless=True,args=['--no-sandbox'])

@@ -1,5 +1,5 @@
 /* Android-only controls. The desktop engine and the background orb are unchanged. */
-function MyWaveNowPlaying712({now,playing,running,busy,onToggle,onError,largePlay,modeControl,aiControl}){
+function MyWaveNowPlaying712({now,playing,running,busy,onToggle,onError,onVisualIntent,largePlay,modeControl,aiControl}){
  const R=Spicetify.React,h=R.createElement,P=Spicetify.Player;
  const motion=R.useRef(null),lastUri=R.useRef(now.uri?now.uri+':'+(now.uid||''):''),liveUri=R.useRef(now.uri),alive=R.useRef(true),pending=R.useRef(false);
  const [liked,setLiked]=R.useState(null),[saving,setSaving]=R.useState(false),[broken,setBroken]=R.useState('');
@@ -9,8 +9,8 @@ function MyWaveNowPlaying712({now,playing,running,busy,onToggle,onError,largePla
  const handleToggle=()=>{
    if(busy||playRequest.current)return;
    if(!running||!now.uri){onToggle();return;}
-   const wanted=!playing,request={wanted};playRequest.current=request;setPlayTarget(wanted);
-   P.setPlaying(wanted).catch(e=>{if(alive.current)onError('Spotify не выполнил действие: '+e.message);}).finally(()=>{if(playRequest.current===request){playRequest.current=null;if(alive.current)setPlayTarget(null);}});
+   const wanted=!playing,request={wanted};playRequest.current=request;setPlayTarget(wanted);onVisualIntent?.(wanted);
+   P.setPlaying(wanted).catch(e=>{if(alive.current)onError('Spotify не выполнил действие: '+e.message);}).finally(()=>{if(playRequest.current===request){playRequest.current=null;if(alive.current){setPlayTarget(null);onVisualIntent?.(null);}}});
  };
  // Acknowledged native events remain the source of truth. If rejected, the
  // optimistic presentation returns to the real state; no fabricated engine event.

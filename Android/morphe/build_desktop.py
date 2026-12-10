@@ -111,16 +111,18 @@ def build():
     a=pres.index('  useEffect(()=>{if(!ui.coverColors)');b=pres.index('  const modes =',a)
     pres=pres[:a]+(BASE/'morphe/visual-hooks.js').read_text()+'\n'+pres[b:]
     pres=pres.replace('  const [wavePalette,setWavePalette]=useState(MW_DEFAULT_PALETTE);','')
-    # The Android stage owns fixed color banks; React no longer updates inherited gradient colors.
+    # The Android stage owns a persistent canvas; React no longer updates inherited gradient colors.
     old=",style:Object.fromEntries(wavePalette.map((color,i)=>['--mw-cover-'+i,color]))"
     assert pres.count(old)==1
     pres=pres.replace(old,'',1)
     old="h('div',{className:'mw-orb-stage','aria-hidden':true},h('div',{ref:orbRef,className:'mw-orb'+(!ui.bass?' mw-ring-static7318':'')},...Array.from({length:6},(_,i)=>h('i',{key:i,className:'mw-cloud-'+i}))))"
-    new="h('div',{className:'mw-orb-stage','aria-hidden':true},h('span',{className:'mw-palette-glow079'}),h('div',{ref:orbRef,className:'mw-orb'+(!ui.bass?' mw-ring-static7318':'')},h('span',{className:'mw-palette-core079'}),...Array.from({length:6},(_,i)=>h('i',{key:i,className:'mw-cloud-'+i},h('span',{className:'mw-palette-cloud079'})))))"
+    new="h('div',{className:'mw-orb-stage mw-wave-stage716','aria-hidden':true},h('canvas',{ref:orbRef,className:'mw-wave-canvas716','aria-hidden':true}))"
     assert pres.count(old)==1
     pres=pres.replace(old,new,1)
 
-    pres=pres.replace("  const motionRate=useRef(null);\n  const ringEnvelope7318=useRef({pulse:0,level:0});\n  const audioCache=useRef(new Map());", "  const motionRate=useRef(null);\n  const ringEnvelope7318=useRef({pulse:0,level:0});\n  const audioCache=useRef(new Map());")
+    pres=pres.replace("  const motionRate=useRef(null);\n", "")
+    a=pres.index("// Preserve cloud phase");b=pres.index("// 0.5.8: read-only discovery cards",a)
+    pres=pres[:a]+pres[b:]
     # Keep the existing cover extractor for other cards. Wave requests retain the last
     # good palette instead of substituting default colors during a transient failure.
     pres=pres.replace('function mwLoadCoverPalette(src,onPalette) {','function mwLoadCoverPalette(src,onPalette,keepOnFailure=false) {')
@@ -145,7 +147,7 @@ def build():
     lines=pres[a:b].splitlines()
     assert len(lines)==6 and 'mw-hero-play733' in lines[3] and 'mw-context-pill' in lines[4] and 'mw-ai-toggle083' in lines[5]
     large,mode,ai=[line.strip().removesuffix(',') for line in lines[3:]]
-    pres=pres[:a]+"        h(MyWaveNowPlaying712,{now,playing:waveIsPlaying733,running:waveRunning,busy,onToggle:toggleWave,onError:notifyLocal085,largePlay:"+large+",modeControl:"+mode+",aiControl:"+ai+"}),\n"+pres[b+len('        ),\n'):]
+    pres=pres[:a]+"        h(MyWaveNowPlaying712,{now,playing:waveIsPlaying733,running:waveRunning,busy,onToggle:toggleWave,onError:notifyLocal085,onVisualIntent:setVisualIntent716,largePlay:"+large+",modeControl:"+mode+",aiControl:"+ai+"}),\n"+pres[b+len('        ),\n'):]
     pres=pres.replace("const n={uri:item.uri||'',title:","const n={uri:item.uri||'',uid:item.uid||'',title:",1)
     # Propagate native swipe errors so the outgoing card is restored immediately.
     pres=pres.replace(".catch(e=>notifyLocal085('Spotify не выполнил действие: '+e.message)))", ".catch(e=>{notifyLocal085('Spotify не выполнил действие: '+e.message);throw e;}))",1)
