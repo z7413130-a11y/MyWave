@@ -65,7 +65,7 @@ public final class MyWavePort {
         final FrameLayout frame; final Session owner; boolean closed;
         MountedPage(FrameLayout frame,Session owner){this.frame=frame;this.owner=owner;}
         public View view(){return frame;}
-        @Override public void close(){main();if(closed)return;closed=true;if(owner.view.getParent()==frame)frame.removeView(owner.view);if(owner.waveFrame==frame)owner.waveFrame=null;}
+        @Override public void close(){main();if(closed)return;closed=true;if(owner.view.getParent()==frame){owner.bass.stop();frame.removeView(owner.view);}if(owner.waveFrame==frame)owner.waveFrame=null;}
     }
     @SuppressLint("SetJavaScriptEnabled")
     public static MountedPage createPage(Context context){
@@ -73,15 +73,45 @@ public final class MyWavePort {
         if(session.settingsDialog!=null)session.settingsDialog.dismiss();
         WebView view=session.view;if(view.getParent() instanceof ViewGroup)((ViewGroup)view.getParent()).removeView(view);
         FrameLayout frame=new FrameLayout(context);frame.setBackgroundColor(0xff080809);frame.addView(view,new FrameLayout.LayoutParams(-1,-1));session.waveFrame=frame;session.showSettings(false);
+        final Session pageSession=session;
         Runnable insets=()->{
             WindowInsets w=frame.getRootWindowInsets();int[] xy=new int[2];frame.getLocationOnScreen(xy);
             Rect visible=new Rect();frame.getWindowVisibleDisplayFrame(visible);
             int boundary=Math.max(0,visible.top);
             if(w!=null){if(android.os.Build.VERSION.SDK_INT>=30)boundary=Math.max(boundary,w.getInsetsIgnoringVisibility(WindowInsets.Type.statusBars()|WindowInsets.Type.displayCutout()).top);else boundary=Math.max(boundary,w.getStableInsetTop());}
             if(boundary==0){int res=context.getResources().getIdentifier("status_bar_height","dimen","android");if(res!=0)boundary=context.getResources().getDimensionPixelSize(res);}
-            int top=Math.max(0,boundary-xy[1])+Math.round(4*context.getResources().getDisplayMetrics().density);if(frame.getPaddingTop()!=top)frame.setPadding(0,top,0,0);
+            float density=context.getResources().getDisplayMetrics().density;
+            int top=Math.max(0,boundary-xy[1])+Math.round(4*density);
+            // Measure actual native overlays in screen coordinates, not fixed desktop padding.
+            int frameBottom=xy[1]+frame.getHeight(), cutoff=frameBottom;
+            boolean mini=false;
+            if(frame.getHeight()>0){
+                View root=frame.getRootView();
+                for(String name:new String[]{"navigation_bar","now_playing_bar","miniplayer"}){
+                    int id=context.getResources().getIdentifier(name,"id",context.getPackageName());
+                    View bar=id==0?null:root.findViewById(id);
+                    if(bar==null||bar==frame||!bar.isShown()||bar.getHeight()<16*density||bar.getHeight()>230*density)continue;
+                    int[] pos=new int[2];bar.getLocationOnScreen(pos);
+                    if(pos[1]<xy[1]+frame.getHeight()/2)continue;
+                    cutoff=Math.min(cutoff,pos[1]);
+                    if(!name.equals("navigation_bar"))mini=true;
+                }
+                if(w!=null&&android.os.Build.VERSION.SDK_INT>=30){
+                    Rect screen=new Rect();root.getWindowVisibleDisplayFrame(screen);
+                    if(screen.bottom>xy[1]+frame.getHeight()/2)cutoff=Math.min(cutoff,screen.bottom);
+                }
+            }
+            int bottom=Math.max(0,frameBottom-cutoff);
+            if(frame.getPaddingTop()!=top||frame.getPaddingBottom()!=bottom)frame.setPadding(0,top,0,bottom);
+            pageSession.setClearance(mini?24:176);
         };
-        frame.setOnApplyWindowInsetsListener((v,w)->{frame.post(insets);return w;});frame.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->insets.run());frame.post(insets);frame.requestApplyInsets();
+        frame.setOnApplyWindowInsetsListener((v,w)->{frame.post(insets);return w;});frame.addOnLayoutChangeListener((v,a,b,c,d,e,f,g,h)->insets.run());
+        android.view.ViewTreeObserver.OnGlobalLayoutListener observer=()->{if(frame.isAttachedToWindow())insets.run();};
+        frame.addOnAttachStateChangeListener(new View.OnAttachStateChangeListener(){
+            public void onViewAttachedToWindow(View v){v.getViewTreeObserver().addOnGlobalLayoutListener(observer);v.post(insets);}
+            public void onViewDetachedFromWindow(View v){if(v.getViewTreeObserver().isAlive())v.getViewTreeObserver().removeOnGlobalLayoutListener(observer);pageSession.bass.stop();}
+        });
+        frame.post(insets);frame.requestApplyInsets();
         return new MountedPage(frame,session);
     }
     /** Preferences only. The wave's playback page is never opened from settings. */
@@ -105,25 +135,39 @@ public final class MyWavePort {
         dialog.show();current.showSettings(true);
     }
     private static class Session {
-        final WebView view; final Bridge bridge; FrameLayout waveFrame; android.app.Dialog settingsDialog; boolean preferences;
+        final WebView view; final Bridge bridge; final MyWaveBass bass; int clearance=176; FrameLayout waveFrame; android.app.Dialog settingsDialog; boolean preferences;
         @SuppressLint("SetJavaScriptEnabled") Session(Context app){
             view=new WebView(app);view.setVerticalScrollBarEnabled(false);
+            bass=new MyWaveBass(app,()->!preferences&&view.isAttachedToWindow()&&view.isShown()&&view.hasWindowFocus()&&waveFrame!=null&&view.getParent()==waveFrame,
+                value->view.evaluateJavascript("if(window.__mwBassSample)window.__mwBassSample("+value+")",null));
             // Spotify's ancestor gesture handlers must not steal a WebView scroll.
             view.setOnTouchListener((v,event)->{android.view.ViewParent parent=v.getParent();if(parent!=null){int action=event.getActionMasked();if(action==android.view.MotionEvent.ACTION_DOWN||action==android.view.MotionEvent.ACTION_MOVE)parent.requestDisallowInterceptTouchEvent(true);else if(action==android.view.MotionEvent.ACTION_UP||action==android.view.MotionEvent.ACTION_CANCEL)parent.requestDisallowInterceptTouchEvent(false);}return false;});
             bridge=new Bridge(this,app);view.setBackgroundColor(0xff080809);view.getSettings().setJavaScriptEnabled(true);view.getSettings().setDomStorageEnabled(true);view.getSettings().setAllowFileAccess(false);view.getSettings().setAllowContentAccess(false);view.getSettings().setMixedContentMode(android.webkit.WebSettings.MIXED_CONTENT_NEVER_ALLOW);android.webkit.CookieManager.getInstance().setAcceptThirdPartyCookies(view,false);
             view.setWebViewClient(new WebViewClient(){
-                @Override public void onPageFinished(WebView w,String url){showSettings(preferences);}
+                @Override public void onPageFinished(WebView w,String url){showSettings(preferences);sendClearance();}
                 @Override public boolean shouldOverrideUrlLoading(WebView w,WebResourceRequest r){return true;}
                 @Override public boolean shouldOverrideUrlLoading(WebView w,String u){return true;}
                 @Override public WebResourceResponse shouldInterceptRequest(WebView w,WebResourceRequest r){String host=r.getUrl().getHost();if("https".equals(r.getUrl().getScheme())&&"GET".equals(r.getMethod())&&host!=null&&(host.equals("i.scdn.co")||host.equals("mosaic.scdn.co")||host.equals("image-cdn-ak.spotifycdn.com")||host.equals("image-cdn-fa.spotifycdn.com")||host.equals("seed-mix-image.spotifycdn.com")))return null;return new WebResourceResponse("text/plain","UTF-8",new ByteArrayInputStream(new byte[0]));}
             });view.addJavascriptInterface(bridge,"MyWaveAndroid");load();
         }
-        void showSettings(boolean open){preferences=open;view.evaluateJavascript("if(window.__mwSettings)window.__mwSettings("+open+")",null);}
-        void load(){view.loadDataWithBaseURL(ORIGIN,MyWavePage.html(),"text/html","UTF-8",null);}
+        void showSettings(boolean open){if(open)bass.stop();preferences=open;view.evaluateJavascript("if(window.__mwSettings)window.__mwSettings("+open+")",null);}
+        void sendClearance(){view.evaluateJavascript("document.documentElement.style.setProperty('--mw-bottom-clearance','"+clearance+"px')",null);}
+        void setClearance(int px){if(clearance!=px){clearance=px;sendClearance();}}
+        void load(){bass.stop();view.loadDataWithBaseURL(ORIGIN,MyWavePage.html(),"text/html","UTF-8",null);}
     }
     public static final class Bridge {
         final Session session; final Context app; volatile String verifiedRouter=""; volatile long epoch;
         Bridge(Session session,Context app){this.session=session;this.app=app;}
+        @JavascriptInterface public void bassLease(boolean active){new android.os.Handler(Looper.getMainLooper()).post(()->session.bass.lease(active));}
+        @JavascriptInterface public void requestBassPermission(){new android.os.Handler(Looper.getMainLooper()).post(()->{
+            if(!session.preferences||session.settingsDialog==null||!session.settingsDialog.isShowing())return;
+            android.app.Activity a=ActivityTracker.resumed();if(a==null||a.isFinishing())return;
+            if(a.checkSelfPermission(android.Manifest.permission.RECORD_AUDIO)==android.content.pm.PackageManager.PERMISSION_GRANTED)return;
+            boolean ru="ru".equals(java.util.Locale.getDefault().getLanguage());
+            new android.app.AlertDialog.Builder(a).setTitle(ru?"Реакция на басы":"Bass reaction")
+                .setMessage(ru?"Android Visualizer анализирует общий выход звука устройства. Микрофон не записывается. Анализ работает только на открытой странице волны.":"Android Visualizer analyzes device audio output, not microphone recordings, only while the wave page is visible.")
+                .setNegativeButton(android.R.string.cancel,null).setPositiveButton(android.R.string.ok,(d,w)->a.requestPermissions(new String[]{android.Manifest.permission.RECORD_AUDIO},0x4d57)).show();
+        });}
         @JavascriptInterface public void closeSettings(){session.view.post(()->{if(session.settingsDialog!=null)session.settingsDialog.dismiss();});}
         @JavascriptInterface public String identity(){return PlayerBridge.myWaveIdentity();}
         @JavascriptInterface public void reload(){session.view.post(()->{epoch++;verifiedRouter="";session.load();});}

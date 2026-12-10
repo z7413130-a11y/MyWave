@@ -23,3 +23,12 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 
 #mywave-preferences:empty::before{content:"Подключение к аккаунту Spotify…";display:block;padding:18px 4px;color:#b3b3b3;font-size:14px}
 html[lang=en] #mywave-preferences:empty::before{content:"Connecting to Spotify…"}
+
+/* 0.7.4: native mini-player overlap is measured by the host. A conservative
+   scroll reserve remains when the host cannot identify its overlay views. */
+#mywave-root>.mw-root{padding-bottom:var(--mw-bottom-clearance,176px)!important}
+#mywave-root{scroll-padding-bottom:var(--mw-bottom-clearance,176px)}
+#mywave-root .mw-mobile-hero-main.mw-mobile-tune-open{height:calc(var(--mw-hero-height)/2 + 70px);justify-content:flex-end;padding-bottom:0}
+#mywave-root .mw-tune-panel734.is-open734{margin-top:10px!important}
+#mywave-root .mw-stats712{touch-action:pan-y;min-width:0}
+#mywave-root .mw-stats-chart-scroll712{touch-action:pan-x pan-y;overscroll-behavior-x:contain}

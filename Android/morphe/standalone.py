@@ -68,7 +68,7 @@ internal val myWaveMenuPatch = bytecodePatch {
     replace(gradle,'description = "Spotify Android customization patches compatible with Morphe"','description = "Standalone MyWave for Spotify Android, built with Morphe"')
     s=gradle.read_text();assert s.count('https://github.com/spicetify/morphe-patches')==2
     gradle.write_text(s.replace('https://github.com/spicetify/morphe-patches','https://github.com/z7413130-a11y/MyWave').replace('author = "Spicetify"','author = "MyWave (includes licensed Spicetify code)"'))
-    replace(up/'gradle.properties','version = 1.4.0','version = 0.7.3')
+    replace(up/'gradle.properties','version = 1.4.0','version = 0.7.4')
     # Verify the only named public patch declaration is MyWave.
     named=[]
     for p in base.rglob('*.kt'):

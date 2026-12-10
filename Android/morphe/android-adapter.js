@@ -1,5 +1,8 @@
 /* Android transport for the unmodified desktop MyWave engine. No recommendation logic here. */
 (()=>{'use strict';
+ window.__mwAndroidBass=null;
+ window.__mwBassSample=value=>{window.__mwAndroidBass=Number.isFinite(value)&&value>=0?{level:Math.max(0,Math.min(1,value)),at:performance.now()}:null;};
+ window.__mwStatsSwipe=(a,t,now)=>{const dx=t.clientX-a.x,dy=t.clientY-a.y;if(now-a.at>900||Math.abs(dx)<48||Math.abs(dx)<Math.abs(dy)*1.5)return 0;const c=a.chart;if(c&&c.scrollWidth>c.clientWidth+2)return 0;return dx<0?1:-1;};
  const native=window.MyWaveAndroid, pending=new Map(), listeners=new Map();const menus=[];let waveScroll=0, settingsMode=false;let seq=0, state=null, account='', accountReady=false, router='', pollBusy=false;
  function rpc(op,args={}){return new Promise((resolve,reject)=>{const id=String(++seq),timer=setTimeout(()=>{pending.delete(id);reject(Error('Spotify bridge timeout: '+op));},35000);pending.set(id,{resolve,reject,timer});try{native.request(id,op,JSON.stringify(args));}catch(e){clearTimeout(timer);pending.delete(id);reject(e);}});}
  window.__mwReply=(id,raw)=>{const p=pending.get(id);if(!p)return;pending.delete(id);clearTimeout(p.timer);try{const r=JSON.parse(raw);if(r.ok)p.resolve(r.value);else p.reject(Object.assign(Error(r.error||'Spotify bridge error'),{status:r.status||0}));}catch(e){p.reject(e);}};

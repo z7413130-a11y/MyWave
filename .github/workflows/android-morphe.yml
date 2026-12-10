@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test desktop source, native session, queue and standalone settings
+      - name: Test desktop source, native session, queue, gestures and bass spectrum
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -71,10 +71,14 @@ jobs:
         run: |
           python3 - <<'PY'
           import json
+          import sys
           from pathlib import Path
           from zipfile import ZipFile
+          sys.path.insert(0, 'Android/morphe')
+          from verify_spotify_navigation import Dex
+
           patch_list = json.loads(Path('upstream/patches-list.json').read_text(encoding='utf-8'))
-          assert patch_list['version'] == '0.7.3', patch_list['version']
+          assert patch_list['version'] == '0.7.4', patch_list['version']
           assert [patch['name'] for patch in patch_list['patches']] == ['MyWave'], 'Unexpected public patches'
           p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
           assert len(p) == 1, f'Expected one Morphe bundle, got {p}'
@@ -94,11 +98,14 @@ jobs:
                       assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
                   extension = z.read('extensions/spotify.mpe')
                   assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
+                  classes = {name for name, _, _ in Dex(extension).classes()}
+                  for name in ('MyWaveBass', 'MyWaveBassSpectrum'):
+                      assert f'Lapp/spicetify/extension/spotify/extensions/{name};' in classes, f'Missing class definition: {name}'
                   for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed', b'openSettings', b'closeSettings']:
                       assert symbol in extension, f'Missing {symbol!r} in the Spotify extension'
                   assert b'https://api.spotify.com/v1/me\x00' not in extension, 'Obsolete bridge profile gate'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: MyWave Android patches, one public patch (MyWave)')
+                  print(f'{f.name}: one public patch (MyWave), MyWaveBass and MyWaveBassSpectrum verified')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -109,7 +116,7 @@ jobs:
           root=Path('upstream')
           files=set(subprocess.check_output(['git','-C',str(root),'ls-files','-z']).decode().split('\0'))-{''}
           pkg='extensions/extension/src/main/java/app/spicetify/extension/spotify/extensions/'
-          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java','MyWaveAccount.java'])
+          files.update(pkg+n for n in ['MyWavePort.java','MyWavePage.java','MyWaveQueue.java','MyWaveAccount.java','MyWaveBass.java','MyWaveBassSpectrum.java'])
           files.update(str(f.relative_to(root)) for f in (root/'patches/src/main/smali').glob('MyWave*.smali'))
           files.add('patches/src/main/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatch.kt')
           files.add('patches/src/test/kotlin/app/spicetify/patches/spotify/extensions/MyWavePatchTest.kt')
@@ -123,7 +130,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.3-Standalone
+          name: MyWave-Android-Morphe-0.7.4-Standalone
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/patches-list.json

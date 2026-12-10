@@ -1,0 +1,17 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+const ctx=vm.createContext({MyWaveAndroid:{identity:()=>''},performance:{now:()=>200},setInterval(){},setTimeout,clearTimeout,Map,Set,console});ctx.window=ctx;vm.runInContext(src,ctx);
+const a={x:100,y:100,at:0};
+assert.equal(ctx.__mwStatsSwipe(a,{clientX:25,clientY:106},200),1);
+assert.equal(ctx.__mwStatsSwipe(a,{clientX:180,clientY:110},200),-1);
+assert.equal(ctx.__mwStatsSwipe(a,{clientX:105,clientY:10},200),0);
+assert.equal(ctx.__mwStatsSwipe(a,{clientX:80,clientY:100},200),0);
+assert.equal(ctx.__mwStatsSwipe(a,{clientX:15,clientY:100},901),0);
+assert.equal(ctx.__mwStatsSwipe({...a,chart:{scrollWidth:350,clientWidth:250}},{clientX:10,clientY:100},100),0);
+assert.equal(ctx.__mwStatsSwipe({...a,chart:{scrollWidth:250,clientWidth:250}},{clientX:10,clientY:100},100),1);
+ctx.__mwBassSample(.6);assert.equal(ctx.__mwAndroidBass.level,.6);assert.equal(ctx.__mwAndroidBass.at,200);
+ctx.__mwBassSample(4);assert.equal(ctx.__mwAndroidBass.level,1);
+ctx.__mwBassSample(-1);assert.equal(ctx.__mwAndroidBass,null);
+console.log('PASS: 7 gesture cases and 3 measured bass sample cases');

@@ -10,7 +10,7 @@ assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
 for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','mwSpotifyPreferences726','mwMiniDraft090']:
     assert name in g,name
-assert '0.7.3 / 0.9.3 AI Beta' in g
+assert '0.7.4 / 0.9.3 AI Beta' in g
 assert "className:'mw-bass-option'" not in g
 assert "topButton724('full'" not in g and "mw-mobile-gear" not in g
 assert "className:'mw-mobile-hero-main'" in g
@@ -26,9 +26,12 @@ with tempfile.TemporaryDirectory() as td:
     for name in ['MyWaveAccount.java','MyWaveAccountTest.java']: shutil.copy(here/name,td/name)
     shutil.copy(here/'MyWaveQueue.java',td/'MyWaveQueue.java')
     shutil.copy(here/'MyWaveQueueTest.java',td/'MyWaveQueueTest.java')
+    for name in ['MyWaveBassSpectrum.java','MyWaveBassSpectrumTest.java']: shutil.copy(here/name,td/name)
     subprocess.run(['javac','-d',str(td),*[str(f) for f in td.glob('*.java') if f.name!='ExtensionMenus.java']],check=True)
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveQueueTest'],check=True)
     subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveAccountTest'],check=True)
+    subprocess.run(['java','-cp',str(td),'app.spicetify.extension.spotify.extensions.MyWaveBassSpectrumTest'],check=True)
+    subprocess.run(['node',str(here/'test_touch_bass.mjs')],check=True)
     subprocess.run(['node',str(here/'test_account_adapter.mjs')],check=True)
     subprocess.run(['node',str(here/'test_mobile_adapter.mjs')],check=True)
     settings=(pkg.parent/'settings'/'SpicetifySettingsScreen.java').read_text()
