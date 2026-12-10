@@ -7,9 +7,11 @@ import org.junit.Test;
 import org.junit.runner.RunWith;
 import org.robolectric.Robolectric;
 import org.robolectric.RobolectricTestRunner;
+import org.robolectric.annotation.Config;
 import static org.junit.Assert.*;
 
 @RunWith(RobolectricTestRunner.class)
+@Config(sdk = 35, manifest = Config.NONE)
 public class MyWaveNavigationTest {
     private Activity activity() { return Robolectric.buildActivity(Activity.class).setup().get(); }
     private LinearLayout row(Activity a,String... names) {
