@@ -1,0 +1,5 @@
+.theos/
+packages/
+layout/
+MyWavePort/morphe/node_modules/
+__pycache__/

@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+const calls=[];let ctx,deny=false,member=false,mismatch=false,identity='router:1';
+const native={identity:()=>identity,request(id,op,json){const args=JSON.parse(json);calls.push({op,args});let value;if(op==='profile')value={id:'alice'};else if(op==='liked')value=member;else if(op==='like'){if(!deny&&!mismatch)member=args.liked;value=member;}else throw Error('unexpected '+op);queueMicrotask(()=>ctx.__mwReply(id,JSON.stringify(op==='like'&&deny?{ok:false,error:'Spotify library request failed (status 403)'}:{ok:true,value})));},reload(){},notify(){}};
+ctx=vm.createContext({MyWaveAndroid:native,setInterval(){},setTimeout,clearTimeout,document:{},Map,Set,console});ctx.window=ctx;vm.runInContext(src,ctx);await new Promise(r=>setTimeout(r,0));
+const p=ctx.Spicetify.Player,uri='spotify:track:0123456789012345678901';
+assert.equal(await p.getHeartForTrack(uri),false);assert.equal(await p.setHeart(uri,true),true);assert.equal(await p.getHeartForTrack(uri),true);assert.equal(await p.setHeart(uri,false),false);
+assert.deepEqual(calls.filter(c=>c.op==='like'),[{op:'like',args:{uri,liked:true}},{op:'like',args:{uri,liked:false}}]);
+await assert.rejects(p.setHeart('spotify:album:0123456789012345678901',true),/Unsupported track URI/);
+await assert.rejects(p.setHeart(uri,'true'),/Unsupported track URI/);
+deny=true;await assert.rejects(p.setHeart(uri,true),/403/);deny=false;mismatch=true;await assert.rejects(p.setHeart(uri,true),/не подтвердил/);assert.equal(calls.filter(c=>c.op==='like').length,4);assert.equal(member,false);
+identity='router:2';await assert.rejects(p.getHeartForTrack(uri),/account unavailable/);
+console.log('PASS: membership read, explicit add/remove, invalid inputs, native denial, mismatch and account change');

@@ -1,0 +1,13 @@
+import assert from 'node:assert/strict';
+import vm from 'node:vm';
+import fs from 'node:fs';
+const src=fs.readFileSync(new URL('./android-adapter.js',import.meta.url),'utf8');
+const calls=[],nodes=Object.fromEntries(['mywave-root','mywave-settings-shell','mywave-preferences'].map(id=>[id,{hidden:id!=='mywave-root',scrollTop:0}]));
+let ctx;
+const native={identity:()=> 'router:1',request(id,op,json){const args=JSON.parse(json);calls.push({op,args});queueMicrotask(()=>ctx.__mwReply(id,JSON.stringify({ok:true,value:op==='profile'?{id:'alice'}:{items:[]}})));},reload(){},notify(){}};
+ctx=vm.createContext({MyWaveAndroid:native,setInterval(){},setTimeout,clearTimeout,document:{getElementById:id=>nodes[id]},Map,Set,console});ctx.window=ctx;
+vm.runInContext(src,ctx);await new Promise(r=>setTimeout(r,0));
+await ctx.Spicetify.Platform.RootlistAPI.getContents();await ctx.Spicetify.Platform.PlaylistAPI.getContents('spotify:playlist:123',{limit:12,offset:2});
+assert.deepEqual(calls.slice(-2),[{op:'rootlist',args:{}},{op:'library',args:{uri:'spotify:playlist:123',limit:12,offset:2}}]);
+nodes['mywave-root'].scrollTop=350;ctx.Spicetify.Platform.History.push('/my-wave');assert.equal(nodes['mywave-root'].scrollTop,350);assert.equal(ctx.Spicetify.Platform.History.location.pathname,'/my-wave');assert.equal(ctx.__mwSettings,undefined);
+console.log('PASS: native rootlist and playlist requests, no HTML preferences route');
