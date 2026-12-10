@@ -1,0 +1,70 @@
+TAP version 13
+# Subtest: normalization rejects invalid and unplayable tracks
+ok 1 - normalization rejects invalid and unplayable tracks
+  ---
+  duration_ms: 2.014874
+  type: 'test'
+  ...
+# Subtest: merge deduplicates URI
+ok 2 - merge deduplicates URI
+  ---
+  duration_ms: 0.537449
+  type: 'test'
+  ...
+# Subtest: known only and discovery filters
+ok 3 - known only and discovery filters
+  ---
+  duration_ms: 3.172918
+  type: 'test'
+  ...
+# Subtest: seed excluded and blocked track excluded
+ok 4 - seed excluded and blocked track excluded
+  ---
+  duration_ms: 1.670626
+  type: 'test'
+  ...
+# Subtest: reject distant sound
+ok 5 - reject distant sound
+  ---
+  duration_ms: 0.465091
+  type: 'test'
+  ...
+# Subtest: language evidence
+ok 6 - language evidence
+  ---
+  duration_ms: 0.67692
+  type: 'test'
+  ...
+# Subtest: learning stored and account independent
+ok 7 - learning stored and account independent
+  ---
+  duration_ms: 0.773946
+  type: 'test'
+  ...
+# Subtest: AI order accepts exact candidate names only
+ok 8 - AI order accepts exact candidate names only
+  ---
+  duration_ms: 2.087934
+  type: 'test'
+  ...
+# Subtest: bridge fails closed if incomplete
+ok 9 - bridge fails closed if incomplete
+  ---
+  duration_ms: 0.773676
+  type: 'test'
+  ...
+# Subtest: preview never calls playback; account changes rejected
+ok 10 - preview never calls playback; account changes rejected
+  ---
+  duration_ms: 0.880276
+  type: 'test'
+  ...
+1..10
+# tests 10
+# suites 0
+# pass 10
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 112.60475

@@ -1,0 +1,200 @@
+<!doctype html><html lang="ru"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover"><title>MyWave Android — прототип</title><style>
+*{box-sizing:border-box}body{margin:0;background:#121212;color:white;font:16px system-ui,sans-serif}main{max-width:520px;margin:auto;padding:20px 16px 40px}header{display:flex;align-items:center;gap:8px;font-size:23px;font-weight:750}small,.muted{color:#b3b3b3}button{font:inherit;color:white;border:0;cursor:pointer;background:#292929}button:focus-visible{outline:2px solid white;outline-offset:3px}button:disabled{opacity:.45;cursor:default}.demo{font-size:12px;background:#282828;color:#b3b3b3;border-radius:8px;padding:10px;margin:12px 0}.hero{position:relative;isolation:isolate;text-align:center;padding:96px 0 24px;overflow:hidden}.orb{position:absolute;z-index:-1;inset:0;max-width:340px;margin:auto;height:300px;filter:blur(20px);background:radial-gradient(ellipse at 42% 52%,#121212 26%,#256947 47%,#121212 69%);animation:breathe 5s ease-in-out infinite alternate}@keyframes breathe{to{transform:scale(1.13) rotate(10deg);opacity:.8}}h1{font-size:32px;margin:0}h2{font-size:22px;margin:24px 0 12px}.hero p{margin:8px 0 22px;color:#b3b3b3;font-size:14px}.controls{display:flex;align-items:center;justify-content:center;gap:12px}.round{width:48px;height:48px;border-radius:50%;font-size:22px}.play{background:#1ed760;color:#121212}.pill{border-radius:28px;padding:12px 22px;font-weight:650}.panel{background:#181818;border-radius:12px;padding:14px;margin:12px 0}.group{margin:0 0 14px}.group p{font-size:13px;color:#b3b3b3;margin:0 0 8px}.chips{display:flex;flex-wrap:wrap;gap:7px}.chip{padding:9px 13px;border-radius:24px;font-size:13px}.chip[aria-pressed=true]{background:white;color:#121212;font-weight:700}.status{min-height:44px;text-align:center;color:#b3b3b3;font-size:13px;padding:10px}.day{display:flex;align-items:center;gap:12px;padding:14px;border-radius:8px;background:#242424;width:100%;text-align:left}.day span:first-child{background:#1ed760;color:#111;display:grid;place-items:center;width:52px;height:52px;border-radius:4px;font-size:28px}.day strong{display:block}.genres{display:grid;grid-template-columns:1fr 1fr;gap:9px}.genre{height:80px;text-align:left;padding:13px;border-radius:8px;font-weight:700}.tracks{list-style:none;padding:0}.tracks li{display:flex;align-items:center;gap:12px;padding:12px 0;border-bottom:1px solid #282828}.tracks li span{color:#b3b3b3}.tracks strong,.tracks small{display:block}.foot{font-size:12px;color:#999}.ai{display:flex;gap:8px;align-items:center}.ai input{background:#282828;border:0;color:white;border-radius:25px;padding:13px;min-width:0;flex:1;font:inherit}.ai button{background:white;color:#111;border-radius:50%;width:40px;height:40px} [hidden]{display:none!important}@media(prefers-reduced-motion:reduce){.orb{animation:none}}
+</style></head><body><main><header>Моя волна <svg width="27" height="27" viewBox="0 0 32 32" fill="currentColor"><rect x="2" y="12.5" width="3" height="7" rx="1.5"/><rect x="7" y="8.5" width="3" height="15" rx="1.5"/><rect x="12" y="3.5" width="3" height="25" rx="1.5"/><rect x="17" y="10.5" width="3" height="11" rx="1.5"/><rect x="22" y="6.5" width="3" height="19" rx="1.5"/><rect x="27" y="13" width="3" height="6" rx="1.5"/></svg></header><div class="demo" id="demo-label">Предпросмотр Android · тестовый каталог, без подключения к Spotify</div><section class="hero"><div class="orb" aria-hidden="true"></div><h1>Моя волна</h1><p>Музыка, подобранная для тебя</p><div class="controls"><button id="play" class="round play" aria-label="Предпросмотр подборки">▶</button><button id="tune" class="pill" aria-expanded="false">Настроить ⌄</button><button id="ai" class="round" aria-label="ИИ" aria-expanded="false">✧</button></div></section><div id="settings" class="panel" hidden></div><div id="chat" class="panel" hidden><div class="ai"><input placeholder="Какую музыку хочешь услышать?" disabled><button disabled aria-label="Отправить">↑</button></div><p class="foot">ИИ пока не подключён к мобильному клиенту.</p></div><div class="status" id="status" aria-live="polite">Нажми Play для просмотра тестовой подборки.</div><h2 id="day-title">Волна дня</h2><button class="day" id="day"><span>≈</span><div><small>Демо-направление</small><strong>Electronic</strong><small>Предпросмотр по жанру</small></div></button><h2 id="genre-title">На твоей волне</h2><div class="genres" id="genres"></div><h2 id="result-title">Подборка</h2><ol class="tracks" id="tracks"></ol><p class="foot" id="foot">Это локальный прототип интерфейса. Он не воспроизводит музыку, не изменяет очередь и не использует данные аккаунта.</p></main><script type="module">
+/* MyWave Android 0.1.0 — portable ranking core, extracted from desktop 0.9.3.
+ * No Spotify network access or playback actions here. Host must supply account-scoped storage.
+ */
+function createCore(mwStorage) {
+ if (!mwStorage || typeof mwStorage.getItem !== 'function' || typeof mwStorage.setItem !== 'function') throw new TypeError('Account-scoped storage required');
+ let aiRun080 = null;
+  // Desktop extension.js lines 64–80
+const MW_URI = /^spotify:track:[A-Za-z0-9]{22}$/;
+const MW_MOOD = {energy:['workout','dance','edm','phonk','energetic','бодр','трениров','танцев'],happy:['happy','feel good','funk','disco','весел','весёл','позитив'],calm:['chill','ambient','acoustic','relax','спокой','релакс'],sad:['sad','melancholy','груст','печаль'],focus:['focus','lofi','lo-fi','study','instrumental','концентрац','учеб']};
+const MW_ACTIVITY = {wake:['morning','wake up','good morning','утро'],road:['road trip','driving','road','в дорогу','за рул'],work:['focus','study','work','lofi','работ','концентрац'],sport:['workout','gym','running','спорт','трениров'],rest:['chill','relax','ambient','отдых','релакс']};
+const MW_LANG = {ru:['russian','русск','российск'],foreign:['english','international','foreign','зарубеж','англоязыч'],instrumental:['instrumental','no vocals','piano solo','без слов','инструментал']};
+const MW_QUERIES = {energy:['workout','dance hits','phonk'],happy:['feel good pop','happy hits','funk disco'],calm:['chill mix','acoustic chill','ambient'],sad:['sad songs','melancholy','sad indie'],focus:['deep focus','lofi beats','instrumental focus'],wake:['good morning','morning pop'],road:['road trip','driving music'],work:['focus music','lofi study'],sport:['workout hits','gym motivation'],rest:['chill mix','relaxing music']};
+const mwUnit=v=>Number.isFinite(v)&&v>=0&&v<=1?v:null;
+function mwNormalize(raw) {
+  const t=raw?.track?.data || raw?.track || raw?.item?.item?.data || raw?.item?.data?.track || raw?.item?.data || raw?.item || raw?.data?.track || raw?.data || raw;
+  if(!t || t.is_playable===false || t.isPlayable===false || t.playability?.playable===false) return null;
+  const uri=t.uri || t._uri || raw?.track?._uri || raw?.track?.uri || raw?.item?.item?._uri || raw?.item?.item?.uri || raw?.item?._uri || raw?.item?.uri || raw?._uri || raw?.uri || (typeof t.id==='string'?'spotify:track:'+t.id:'');
+  if(!MW_URI.test(uri))return null;
+  const artists=t.artists?.items || t.artists || t.artist || [];
+  const aa=(Array.isArray(artists)?artists:[artists]).map(a=>({name:typeof a==='string'?a:(a?.name||a?.profile?.name||''),id:a?.id||a?.uri?.split(':').pop()||''})).filter(a=>a.name);
+  const title=t.name||t.title||t.metadata?.title||'';
+  if(!aa.length && t.metadata?.artist_name)aa.push({name:t.metadata.artist_name});
+  return {uri,name:title,artists:aa,album:typeof t.album==='string'?t.album:(t.album?.name||t.albumOfTrack?.name||''),popularity:Number.isFinite(t.popularity)?t.popularity:null, genres:Array.isArray(t.genres)?t.genres.filter(x=>typeof x==='string'):[],language:typeof t.language==='string'?t.language:'',instrumentalness:mwUnit(t.instrumentalness),energy:mwUnit(t.energy),valence:mwUnit(t.valence),danceability:mwUnit(t.danceability),tempo:Number.isFinite(t.tempo)&&t.tempo>0?t.tempo:null,instrumental:t.instrumental===true||t.isInstrumental===true,hasVocal:t.hasVocal===true};
+}
+
+  // Desktop extension.js lines 82–87
+const MW_MEMORY='my-wave-learning-v3';
+function mwMemory(){try{const m=JSON.parse(mwStorage.getItem(MW_MEMORY)||'{}');return {tracks:m.tracks||{},artists:m.artists||{},recent:Array.isArray(m.recent)?m.recent:[],hours:m.hours||{}};}catch(_){return {tracks:{},artists:{},recent:[],hours:{}};}}
+function mwSave(m){try{mwStorage.setItem(MW_MEMORY,JSON.stringify(m));}catch(_){}}
+function mwLearn(t,event,seconds=0){if(!MW_URI.test(t?.uri||''))return;const m=mwMemory(), now=Date.now(), hour=Math.floor(new Date().getHours()/6);const delta={like:5,unlike:-3,ban:-10,skip:-1.5,finish:2,listen:.45,manual:1.5}[event]||0;const clamp=(x,a,b)=>Math.max(a,Math.min(b,x));const prev=m.tracks[t.uri]||{score:0,plays:0,seconds:0};prev.score=clamp((prev.score||0)+delta,-20,25);prev.seconds=(prev.seconds||0)+seconds;prev.at=now;prev.name=t.title||t.name||prev.name||'';prev.artist=t.artist||prev.artist||'';if(['finish','listen','skip'].includes(event)){prev.plays=(prev.plays||0)+1;m.recent=[t.uri,...m.recent.filter(x=>x!==t.uri)].slice(0,200);}if(event==='ban')prev.banned=true;m.tracks[t.uri]=prev;
+ const names=(t.artist||'').split(',').map(a=>a.trim().toLowerCase()).filter(Boolean);for(const a of names){const v=m.artists[a]||{score:0,at:0};m.artists[a]={score:clamp(v.score*.997+delta*.65,-16,30),at:now};if(delta>0&&['finish','listen','manual'].includes(event)){const h=m.hours[hour]||(m.hours[hour]={});h[a]=clamp((h[a]||0)+delta*.3,0,10);if(Object.keys(h).length>100)delete h[Object.keys(h)[0]];}}
+ for(const [k,v] of Object.entries(m.tracks).sort((a,b)=>(b[1].at||0)-(a[1].at||0)).slice(2000))if(!v.banned)delete m.tracks[k];for(const [k] of Object.entries(m.artists).sort((a,b)=>b[1].at-a[1].at).slice(500))delete m.artists[k];mwSave(m);}
+
+  // Desktop extension.js lines 144–158
+const norm=s=>String(s||'').toLowerCase().trim();
+const artistNames=t=>(t.artists||[]).map(a=>norm(a.name)).filter(Boolean);
+const uniq=a=>[...new Set(a.filter(Boolean))];
+const artistKey=t=>artistNames(t)[0]||t.uri;
+// Personal discovery only: saved-library membership and recent recommendation identity.
+const DISCOVERY_RECENT_KEY='my-wave-discovery-recent-v1';
+const discoveryRecent=new Map();let savedUris=new Set(),savedIdentities=new Set();
+function songIdentity(t){const a=artistKey(t);let title=norm(t.name||t.title).normalize('NFKC').replace(/\s*[-–—]\s*(?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?\s*$/i,'').replace(/\s*[([](?:\d{4}\s+)?remaster(?:ed)?(?:\s+\d{4})?[)\]]\s*$/i,'').replace(/\s+/g,' ').trim();return title&&a&&a!==t.uri?title+'|'+a:'';}
+function trimDiscovery(){const cutoff=Date.now()-12*3600000;for(const [k,v] of discoveryRecent)if(v<cutoff)discoveryRecent.delete(k);while(discoveryRecent.size>240)discoveryRecent.delete(discoveryRecent.keys().next().value);}
+try{const stored=JSON.parse(mwStorage.getItem(DISCOVERY_RECENT_KEY)||'[]');if(Array.isArray(stored))for(const e of stored)if(Array.isArray(e)&&typeof e[0]==='string'&&Number.isFinite(e[1]))discoveryRecent.set(e[0],e[1]);trimDiscovery();}catch(_){}
+function rememberDiscovery(t){if(!MW_URI.test(t?.uri||''))return;const id=songIdentity(t);for(const k of [t.uri,id&&'song:'+id].filter(Boolean)){discoveryRecent.delete(k);discoveryRecent.set(k,Date.now());}}
+function saveDiscovery(){trimDiscovery();try{mwStorage.setItem(DISCOVERY_RECENT_KEY,JSON.stringify([...discoveryRecent]));}catch(_){}}
+function isRecentDiscovery(t){const id=songIdentity(t);return discoveryRecent.has(t.uri)||!!id&&discoveryRecent.has('song:'+id);}
+function markSaved(items){for(const x of items){const t=mwNormalize(x);if(!t)continue;savedUris.add(t.uri);const id=songIdentity(t);if(id)savedIdentities.add(id);}}
+function isSavedDiscovery(t){const id=songIdentity(t);return savedUris.has(t.uri)||!!id&&savedIdentities.has(id);}
+
+  // Desktop extension.js lines 203–203
+function merge(items){const m=new Map();for(const x of items){const t=mwNormalize(x.track);if(!t)continue;const prev=m.get(t.uri);if(!prev)m.set(t.uri,{...x,track:t,labels:uniq([x.label,...(x.labels||[])]),contextLabels:uniq([...(x.contextLabels||[]),...(['catalog-playlist','personal-playlist'].includes(x.source)?[x.label]:[])])});else{prev.known||=x.known;prev.saved||=x.saved;prev.catalog||=x.catalog;prev.affinity=Math.max(prev.affinity||0,x.affinity||0);prev.labels=uniq([...prev.labels,x.label,...(x.labels||[])]);prev.contextLabels=uniq([...prev.contextLabels,...(x.contextLabels||[]),...(['catalog-playlist','personal-playlist'].includes(x.source)?[x.label]:[])]);prev.track.genres=uniq([...prev.track.genres,...t.genres]);if(!prev.track.artists.length)prev.track.artists=t.artists;if(!prev.track.name)prev.track.name=t.name;if(prev.track.popularity===null)prev.track.popularity=t.popularity;if(!prev.track.language)prev.track.language=t.language;for(const k of ['instrumentalness','energy','valence','danceability','tempo'])if(prev.track[k]===null)prev.track[k]=t[k];prev.track.instrumental||=t.instrumental;prev.track.hasVocal||=t.hasVocal;}}return [...m.values()];}
+
+  // Desktop extension.js lines 207–231
+function mwLanguage073(value){const lang=norm(value).replace(/_/g,'-');if(/^(ru|rus|russian)(-|$)/.test(lang))return 'ru';if(!/^[a-z]{2,3}(?:-[a-z0-9]{2,8})*$/.test(lang)||/^(und|unk|zxx|mul|mis|xx|zz|na|non|un)(-|$)/.test(lang))return '';return 'foreign';}
+function mwStrict073(t,language){if(language==='any')return true;const lang=mwLanguage073(t.language);if(language==='instrumental')return !t.hasVocal&&!lang&&(Number.isFinite(t.instrumentalness)?t.instrumentalness>=.90:t.instrumental===true);if(language==='ru'||language==='foreign')return !t.instrumental&&lang===language;return false;}
+// 0.7.3.1: confirmed evidence first, narrow catalog context second.
+// Search query labels are deliberately NOT used here.
+const mwInstrumentalTag731=/(?:\binstrumentals?\b|\bno (?:vocals|lyrics)\b|\bvocal[- ]free\b|\bsolo piano\b|\bpiano solo\b|\bpeaceful piano\b|\bclassical piano\b|\bpiano in the background\b|\bsolo guitar\b|\bsolo cello\b|без (?:слов|вокала)|инструментальн|инструментал(?:$|\s))/iu;
+const mwVocalTag731=/(?:\bwith vocals\b|\bvocal (?:version|mix|music)\b|\binstrumentals? and vocals?\b|\bvocals? and instrumentals?\b|\b(?:feat\.?|featuring|ft\.)\s|\bkaraoke\b|\b(?:not|non)[ -]instrumental\b|с вокалом|с текстом)/iu;
+const mwRussianTag731=/(?:\brussian (?:songs|pop|rap|rock|hip[- ]hop|hits|music|dance|party)\b|русск(?:ие|ая|ий|ую|их|оязычн)|на русском|рус(?:ский|ская|ские) поп)/iu;
+const mwForeignTag731=/(?:\b(?:english|spanish|french|german|italian|korean|japanese|portuguese) (?:songs|pop|rap|rock|hits|music)\b|англоязычн|на английском|испанские песни|французские песни)/iu;
+function mwLanguageTier731(x,language){
+ const t=x.track;if(language==='any')return 2;
+ if(language==='instrumental'&&(t.hasVocal||mwVocalTag731.test(t.name||'')))return 0;
+ if(mwStrict073(t,language))return 2;
+ const lang=mwLanguage073(t.language),name=t.name||'', album=t.album||'', context=[...(x.contextLabels||[]),...(t.genres||[])];
+ const meta=[name,album,...context];
+ if(language==='instrumental'){
+  if(t.hasVocal||lang||Number.isFinite(t.instrumentalness)&&t.instrumentalness<.5||mwVocalTag731.test(name))return 0;
+  return meta.some(v=>mwInstrumentalTag731.test(v)&&!mwVocalTag731.test(v))?1:0;
+ }
+ if(lang||t.instrumental||Number.isFinite(t.instrumentalness)&&t.instrumentalness>=.9||meta.some(v=>mwInstrumentalTag731.test(v)))return 0;
+ const cyr=/[А-Яа-яЁё]/u.test(name),latin=/[a-z]/i.test(name);
+ const cyrContext=/[А-Яа-яЁё]/u.test([name,album,...(t.artists||[]).map(a=>a.name)].join(' '));
+ if(language==='ru')return context.some(v=>mwRussianTag731.test(v))&&(cyrContext||context.some(v=>/на русском|русскоязычн/i.test(v)))?1:0;
+ if(language==='foreign')return !cyr&&latin&&context.some(v=>mwForeignTag731.test(v))?1:0;
+ return 0;
+}
+
+  // Desktop extension.js lines 248–249
+function mwActivityMatch073(t,key,kind){const e=t.energy,v=t.valence,d=t.danceability,b=t.tempo;if(kind==='mood'){switch(key){case 'energy':return e===null?null:e>=.65;case 'happy':return v===null?null:v>=.65;case 'calm':return e===null?null:e<=.4;case 'sad':return v===null?null:v<=.35;case 'focus':return e===null||t.instrumentalness===null?null:e<=.6&&t.instrumentalness>=.6;}}else{switch(key){case 'wake':return e===null||v===null?null:e>=.35&&v>=.45;case 'road':return e===null||d===null?null:e>=.45&&d>=.4;case 'work':return e===null?null:e<=.6;case 'sport':return e===null||b===null?null:e>=.7&&b>=105;case 'rest':return e===null?null:e<=.4;}}return null;}
+function mwPopularity732(x){const t=x.track;if(Number.isFinite(t.popularity))return {score:t.popularity*.75-(t.popularity<60?28:0),approx:t.popularity<60};const chart=(x.contextLabels||[]).some(v=>/\b(?:top\s*(?:50|100|hits)|viral\s*50|charts?|(?:today.s|biggest) hits|popular hits)\b|топ\s*[-–]?\s*(?:50|100)|популярн|хиты|чарт/i.test(v));return {score:chart?42:0,approx:true};}
+
+  // Desktop extension.js lines 252–274
+function rank(items,p,kind,blocked,count=5){const m=mwMemory(), recent=new Set(m.recent.slice(0,40)), veryRecent=new Set(m.recent.slice(0,8)), hidden=new Set(p.hidden||[]), tastes=new Map();const list=merge(items);if(kind==='personal')trimDiscovery();for(const x of list)if(x.known)for(const a of artistNames(x.track))tastes.set(a,(tastes.get(a)||0)+(x.saved?2:1));const hour=Math.floor(new Date().getHours()/6);let ranked=[];
+ for(const x of list){const t=x.track,mem=m.tracks[t.uri];if(blocked.has(t.uri)||hidden.has(t.uri)||mem?.banned||veryRecent.has(t.uri))continue;if(kind==='style'&&!(x.affinity>0))continue;const known=!!(x.known||mem?.plays||mem?.score>0||kind==='personal'&&isSavedDiscovery(t));if(kind==='personal'&&['mix','discover'].includes(p.mode)&&isRecentDiscovery(t))continue;const tags=[...t.genres,...x.labels].join(' ').toLowerCase();const hit=terms=>!!terms?.some(a=>tags.includes(a));const a=artistNames(t);const taste=Math.max(0,...a.map(k=>Math.min(16,Math.log2(1+(tastes.get(k)||0))*3)))+Math.max(-12,...a.map(k=>Math.max(-12,Math.min(12,(m.artists[k]?.score||0)*.55+(p.feedback?.[k]||0)*.25+(m.hours[hour]?.[k]||0)*.2))));let score=taste+Math.max(-12,Math.min(12,mem?.score||0))+(x.saved?4:0)-(recent.has(t.uri)?25:0)+(Math.random()-.5)*3;let notes=[];
+ if(kind==='style'){score=score*.45+x.affinity;}
+ else {const languageTier=mwLanguageTier731(x,p.language);if(!languageTier)continue;if(p.language!=='any'){score+=languageTier===2?130:20;if(languageTier===1)notes.push('language');}score+=(x.affinity||0)*.35+(x.source==='radio'?12:x.source==='top'?8:x.source==='recent'?4:0);if(!known&&x.catalog)score+=9;
+ const evidence=[...t.genres,...(x.contextLabels||[])].join(' ').toLowerCase();for(const [k,dict,weight] of [['mood',MW_MOOD,42],['activity',MW_ACTIVITY,36]])if(p[k]!=='any'){const actual=mwActivityMatch073(t,p[k],k);if(actual===true)score+=weight;else if(actual===false){score-=weight;notes.push(k);}else if(dict[p[k]]?.some(term=>evidence.includes(term)))score+=weight*.65;else{score-=weight*.35;notes.push(k);}}
+ if(p.mode==='known'){if(!known)continue;score+=(x.saved||isSavedDiscovery(t)?28:0)+Math.max(0,mem?.score||0);}if(p.mode==='discover'&&(known||m.recent.includes(t.uri)))continue;if(p.mode==='popular'){const popularity=mwPopularity732(x);score+=popularity.score;if(popularity.approx)notes.push('mode');}}
+ if(kind==='personal'&&p.aiPlan){const plan=p.aiPlan;const actual=norm([t.name,t.album,...t.genres,...t.artists.map(a=>a.name)].join(' '));const context=norm((x.contextLabels||[]).join(' '));const matches=(term,value)=>{const a=norm(term);return a.length>1&&value.includes(a);};if(plan.avoid.some(term=>matches(term,actual)||matches(term,context)))continue;score+=plan.prefer.reduce((n,term)=>n+(matches(term,actual)?16:matches(term,context)?8:0),0);}
+ ranked.push({...x,known,score,notes});}
+ // Character is independent of mood/language. In discovery never fall back to
+ // known items; in personal mode use only verified catalog discoveries as anchors.
+ if(kind==='personal'){
+  if(p.mode==='known'||p.mode==='popular')ranked=ranked.filter(x=>p.mode==='popular'||x.known);
+  else {
+   let novel=ranked.filter(x=>!x.known);const familiar=ranked.filter(x=>x.known);
+   if(!novel.length&&p.mode==='discover')return [];
+   if(p.mode==='discover'||p.mode==='popular')ranked=novel;
+   else {const cap=p.aiPlan&&aiRun080?.explicit?Math.max(1,count-novel.length):p.language!=='any'?Math.max(1,count-novel.length):count>=5&&novel.length>=count-1?1:0;
+    familiar.sort((a,b)=>b.score-a.score);ranked=[...novel,...familiar.slice(0,cap)];}
+  }
+ }
+ if(kind==='personal'){const exact=ranked.filter(x=>!x.notes.length);if(exact.length>=count)ranked=exact;}
+ const fresh=ranked.filter(x=>!recent.has(x.track.uri));if(fresh.length>=count)ranked=fresh;
+ const result=[],counts=new Map(),identities=new Set();while(ranked.length&&result.length<count){const wantKnown=kind==='personal'&&p.mode==='mix'&&result.length===count-1;const value=x=>x.score-(counts.get(artistKey(x.track))||0)*17+(kind==='personal'&&p.mode==='mix'&&x.known===wantKnown?9:0);ranked.sort((a,b)=>value(b)-value(a));let ix=0;if(kind==='personal'&&['mix','discover'].includes(p.mode)){const preferred=ranked.findIndex(x=>x.known===wantKnown);if(preferred>=0)ix=preferred;}const x=ranked.splice(ix,1)[0];const identity=kind==='personal'?songIdentity(x.track):'';if(identity&&identities.has(identity))continue;if(identity)identities.add(identity);result.push(x);const k=artistKey(x.track);counts.set(k,(counts.get(k)||0)+1);}return result;}
+
+  // Desktop extension.js lines 332–336
+function mwTrackTitle7319(v){return norm(v).normalize('NFKC').replace(/\s*\([^)]*(?:remaster|remix|sped up|slowed|live|version|edit|акустич|ремикс)[^)]*\)\s*$/iu,'').replace(/\s*[-–—]\s*(?:.*\b(?:remaster|remix|sped up|slowed|live|version|edit)\b.*)$/iu,'').replace(/\s+/g,' ').trim();}
+function mwSameArtist7319(a,b){return (a.artists||[]).some(x=>(b.artists||[]).some(y=>x.id&&y.id?x.id===y.id:norm(x.name)&&norm(x.name)===norm(y.name)));}
+function mwAudioDistance7319(a,b){let sum=0,weight=0,n=0;for(const [k,w] of [['energy',2],['valence',1.2],['danceability',1.2],['instrumentalness',1.5],['tempo',1]]){const x=a[k],y=b[k];if(!Number.isFinite(x)||!Number.isFinite(y))continue;let d=Math.abs(x-y);if(k==='tempo'){if(x<=0||y<=0)continue;d=Math.min(Math.abs(Math.log2(x/y)),Math.abs(Math.log2(x/y)-1),Math.abs(Math.log2(x/y)+1));d=Math.min(1,d*3);}sum+=d*w;weight+=w;n++;}return n>=3?sum/weight:null;}
+function mwTrackScore7319(x,a,policy=null){const t=x.track;if(!a||t.uri===a.uri)return null;const same=mwSameArtist7319(t,a),title=mwTrackTitle7319(t.name),base=mwTrackTitle7319(a.name);if(same&&title&&title===base)return null;const d=mwAudioDistance7319(a,t);const direct=x.affinity>=100;const genre=(a.genres||[]).some(k=>(t.genres||[]).some(v=>norm(k)===norm(v)));const sameAlbum=same&&a.album&&norm(t.album)===norm(a.album);if(d!==null&&d>.48)return null;if(!direct&&d!==null&&d>(policy?.maxDistance??.32))return null;if(policy&&direct&&d!==null&&d>Math.min(.48,policy.maxDistance+.12))return null;if(!direct&&x.affinity<80&&!same&&!genre&&d===null)return null;if(!direct&&x.affinity<80&&d===null&&!sameAlbum&&!genre&&x.affinity<70)return null;return (x.affinity||0)*(direct?(policy?.radioWeight??1):1)+(d===null?0:(policy?.audioWeight??30)*(1-d))+ (sameAlbum?5:0)+(genre?7:0);}
+function mwRankTrack7319(items,p,a,blocked,count,policy=null,plan=null){const m=mwMemory(),hidden=new Set(p.hidden||[]),recent=new Set(m.recent.slice(0,8));const ranked=merge(items).flatMap(x=>{const t=x.track;if(blocked.has(t.uri)||hidden.has(t.uri)||m.tracks[t.uri]?.banned||recent.has(t.uri))return [];let score=mwTrackScore7319(x,a,policy);if(score===null)return [];let notes=x.affinity<100&&mwAudioDistance7319(a,t)===null?['сходство треков']:[];if(plan){const f=p,known=!!(x.known||m.tracks[t.uri]?.plays||isSavedDiscovery(t));if(f.mode==='known'&&!known||f.mode==='discover'&&known)return [];const tier=mwLanguageTier731(x,f.language);if(!tier)return [];if(f.language!=='any'&&tier===1)notes.push('language');const evidence=norm([t.name,t.album,...t.genres,...t.artists.map(a=>a.name)].join(' '));const context=norm((x.contextLabels||[]).join(' '));if(plan.avoid.some(v=>evidence.includes(norm(v))||context.includes(norm(v))))return [];score+=plan.prefer.reduce((n,v)=>n+(evidence.includes(norm(v))?8:0),0);for(const k of ['mood','activity'])if(f[k]!=='any'){const match=mwActivityMatch073(t,f[k],k);if(match===false)score-=20;else if(match===true)score+=20;if(match!==true)notes.push(k);}if(f.mode==='popular'){const pop=mwPopularity732(x);score+=pop.score;if(pop.approx)notes.push('mode');}}return [{...x,score,notes}];});const result=[],artists=new Map(),titles=new Set();while(ranked.length&&result.length<count){const value=x=>x.score-(artists.get(artistKey(x.track))||0)*(policy?.artistPenalty??9);ranked.sort((a,b)=>value(b)-value(a));const x=ranked.shift(),id=songIdentity(x.track);if(id&&titles.has(id))continue;if(id)titles.add(id);result.push(x);const k=artistKey(x.track);artists.set(k,(artists.get(k)||0)+1);}return result;}
+
+  // Desktop extension.js lines 580–582
+function mwAISeedIdentity084(t){return {title:String(t?.name||'').trim().slice(0,120),artist:String(t?.artists?.[0]?.name||'').trim().slice(0,120)};}
+function mwAISeedKey084(t){return JSON.stringify([String(t?.title||'').normalize('NFKC').trim().toLowerCase(),String(t?.artist||'').normalize('NFKC').trim().toLowerCase()]);}
+function mwAISeedOrder084(suggestions,shortlist){const keys=new Map();for(const x of shortlist){const k=mwAISeedKey084(mwAISeedIdentity084(x.track));if(!keys.has(k))keys.set(k,[]);keys.get(k).push(x.track.uri);}const order=new Map();for(const v of suggestions||[]){const matches=keys.get(mwAISeedKey084(v));if(matches?.length===1&&!order.has(matches[0]))order.set(matches[0],order.size);}return order;}
+
+ return Object.freeze({normalize:mwNormalize, merge, rank, rankTrack:mwRankTrack7319, learn:mwLearn, memory:mwMemory, markSaved, rememberDiscovery, saveDiscovery, languageTier:mwLanguageTier731, audioDistance:mwAudioDistance7319, aiSeedOrder:mwAISeedOrder084, setAiContext(value){aiRun080=value?{explicit:!!value.explicit}:null;}});
+}
+
+
+// Proposed host contract, NOT an upstream Morphe API. Native integration is not yet implemented.
+const requiredMethods = Object.freeze(['accountId','getItem','setItem','getCandidates','currentTrack','queueSnapshot','startOwnedWave','appendOwnedTracks','stopOwnedWave','subscribePlayback']);
+function capabilities(host) {
+ const missing=requiredMethods.filter(k=>typeof host?.[k]!=='function');
+ return {ready:missing.length===0,missing};
+}
+// Deliberately only ranks: never starts playback or mutates Spotify's queue until the bridge is verified.
+function connectRanking(host) {
+ const c=capabilities(host);
+ if(!c.ready)throw new Error('Native bridge incomplete: '+c.missing.join(', '));
+ const account=host.accountId();
+ if(typeof account!=='string'||!account.trim())throw new Error('No verified account');
+ const check=()=>{if(host.accountId()!==account)throw new Error('Account changed; reconnect required');};
+ const storage={getItem(k){check();return host.getItem(account,k);},setItem(k,v){check();host.setItem(account,k,v);}};
+ const core=createCore(storage);
+ return Object.freeze({async preview({kind='personal',seed=null,prefs={},count=6,blocked=[]}={}){
+  check();const candidates=await host.getCandidates({kind,seed,prefs});check();
+  if(!Array.isArray(candidates))throw new Error('Invalid candidate response');
+  const p={mode:'mix',mood:'any',activity:'any',language:'any',...prefs};
+  const anchor=kind==='track'?core.normalize(seed):null;
+  if(kind==='track'&&!anchor)throw new Error('Invalid seed track');
+  const result=kind==='track'?core.rankTrack(candidates,p,anchor,new Set(blocked),count):core.rank(candidates,p,kind==='personal'?'personal':'style',new Set(blocked),count);
+  return result;
+ },core});
+}
+
+
+const defaults=Object.freeze({mode:'mix',mood:'any',activity:'any',language:'any'});
+const choices={mode:['mix','known','discover','popular'],mood:['any','energy','happy','calm','sad','focus'],activity:['any','wake','road','work','sport','rest'],language:['any','ru','foreign','instrumental']};
+function sanitizePrefs(value={}){return Object.fromEntries(Object.entries(defaults).map(([k,v])=>[k,choices[k].includes(value?.[k])?value[k]:v]));}
+// Own adapter contract; not Morphe method names. Preview only until native ownership is verified.
+function createMobileController(host){
+ const account=host.accountId(); const ranking=connectRanking(host); let generation=0;
+ let prefs=sanitizePrefs();try{prefs=sanitizePrefs(JSON.parse(host.getItem(account,'mw-mobile-prefs-v1')||'{}'));}catch{}
+ const check=()=>{if(host.accountId()!==account)throw Error('Account changed; reconnect required');};
+ return Object.freeze({get prefs(){return {...prefs};},setPrefs(next){check();prefs=sanitizePrefs({...prefs,...next});generation++;host.setItem(account,'mw-mobile-prefs-v1',JSON.stringify(prefs));return {...prefs};},cancel(){generation++;},async preview(request={}){check();const id=++generation;const items=await ranking.preview({...request,prefs:{...prefs},count:Math.max(1,Math.min(12,Number(request.count)||6))});check();if(id!==generation)return null;return items;}});
+}
+
+
+// Synthetic data, never sent to Spotify. No live playback methods are implemented.
+function demoHost(storage){
+ const account='local-demo'; const data=Array.from({length:24},(_,i)=>({track:{uri:'spotify:track:'+String(i+1).padStart(22,'0'),name:['Северный свет','Тихий город','Ночной маршрут','Пульс','Линия горизонта','Отражение'][i%6]+' '+(1+Math.floor(i/6)),artists:[{name:'Демо-исполнитель '+(i%8+1)}],genres:[['electronic','hip hop','indie','ambient'][i%4]],energy:(i%10)/10,valence:((i+3)%10)/10,danceability:.6,tempo:90+i*3,language:i%2?'ru':'en',popularity:40+i*2},affinity:100+i,catalog:true,known:i%5===0}));
+ const no=()=>{throw Error('Live playback is not connected');};
+ return {accountId:()=>account,getItem:(a,k)=>storage.getItem('mw-demo:'+a+':'+k),setItem:(a,k,v)=>storage.setItem('mw-demo:'+a+':'+k,v),getCandidates:async({kind,seed})=>data.filter(x=>kind!=='genre'||x.track.genres.includes(seed?.label)),currentTrack:()=>null,queueSnapshot:()=>[],startOwnedWave:no,appendOwnedTracks:no,stopOwnedWave:no,subscribePlayback:()=>()=>{}};
+}
+
+// MyWave-owned read-only protocol, NOT an upstream Spicetify API.
+// Real queue/playback remains disabled until verified native ownership is available.
+function nativeHost(bridge){
+ for(const k of ['accountId','getItem','setItem','getCandidates'])if(typeof bridge?.[k]!=='function')throw Error('MyWave native bridge incomplete: '+k);
+ const account=()=>{const a=bridge.accountId();if(typeof a!=='string'||!a.trim())throw Error('No verified account');return a;};
+ const check=a=>{if(account()!==a)throw Error('Account changed; reconnect required');};
+ const no=()=>{throw Error('Live playback is not connected');};
+ return Object.freeze({accountId:account,getItem(a,k){check(a);const r=bridge.getItem(a,k);return r==null||r===''?null:String(r);},setItem(a,k,v){check(a);bridge.setItem(a,k,v);},async getCandidates(request){const a=account();const r=JSON.parse(bridge.getCandidates(a,JSON.stringify(request)));check(a);if(!Array.isArray(r)||r.length>1000)throw Error('Invalid candidate response');return r;},currentTrack:()=>null,queueSnapshot:()=>[],startOwnedWave:no,appendOwnedTracks:no,stopOwnedWave:no,subscribePlayback:()=>()=>{}});
+}
+
+
+
+
+const memory=new Map();const storage={getItem(k){try{return localStorage.getItem(k);}catch{return memory.get(k);}},setItem(k,v){try{localStorage.setItem(k,v);}catch{memory.set(k,v);}}};
+const $=id=>document.getElementById(id);
+const native=!!window.MyWaveAndroid;let controller;
+try{controller=createMobileController(native?nativeHost(window.MyWaveAndroid):demoHost(storage));}catch(e){$('status').textContent='Мобильный адаптер недоступен';for(const b of document.querySelectorAll('button'))b.disabled=true;throw e;}
+if(native){$('demo-label').textContent='Нативный адаптер · предпросмотр без воспроизведения';$('status').textContent='Нажми Play для просмотра подборки.';$('foot').textContent='Режим только для проверки подбора. Очередь Spotify не изменяется.';for(const id of ['day','day-title','genre-title','genres'])$(id).hidden=true;}
+const groups=[['activity','По занятию',[['any','Любое'],['wake','Просыпаюсь'],['road','В дороге'],['work','Работаю'],['sport','Тренируюсь'],['rest','Отдыхаю']]],['mode','По характеру',[['mix','Для меня'],['known','Любимое'],['discover','Незнакомое'],['popular','Популярное']]],['mood','По настроению',[['any','Любое'],['energy','Бодрое'],['happy','Весёлое'],['calm','Спокойное'],['sad','Грустное'],['focus','Фокус']]],['language','По языку',[['any','Любой'],['ru','Русский'],['foreign','Иностранный'],['instrumental','Без слов']]]];
+let request={kind:'personal'},revision=0;
+function make(tag,text,cls){const node=document.createElement(tag);if(text!=null)node.textContent=text;if(cls)node.className=cls;return node;}
+function filters(){const nodes=[];for(const [key,title,values] of groups){const group=make('div',null,'group'),row=make('div',null,'chips');group.append(make('p',title),row);for(const [v,label] of values){const b=make('button',label,'chip');b.setAttribute('aria-pressed',String(controller.prefs[key]===v));b.onclick=()=>{controller.setPrefs({[key]:v});filters();run(request);};row.append(b);}nodes.push(group);}const reset=make('button','Сбросить','pill');reset.onclick=()=>{controller.setPrefs({mode:'mix',mood:'any',activity:'any',language:'any'});filters();run(request);};$('settings').replaceChildren(...nodes,reset);}
+async function run(next){request=next;const id=++revision;$('status').textContent='Подбираем музыку…';try{const items=await controller.preview(next);if(!items||id!==revision)return;const rows=items.map((x,i)=>{const li=make('li'),info=make('div');info.append(make('strong',x.track.name),make('small',x.track.artists.map(a=>a.name).join(', ')));li.append(make('span',String(i+1)),info);return li;});$('tracks').replaceChildren(...rows);$('result-title').textContent=next.kind==='genre'?'Подборка · '+next.seed.label:'Персональная подборка';$('status').textContent=rows.length?(native?'Подборка готова':'Тестовая подборка готова'):'Нет треков, соответствующих фильтрам';}catch(e){if(id===revision)$('status').textContent='Не удалось подготовить подборку';}}
+function toggle(button,panel){$(button).onclick=()=>{const p=$(panel);p.hidden=!p.hidden;$(button).setAttribute('aria-expanded',String(!p.hidden));};}toggle('tune','settings');toggle('ai','chat');$('play').onclick=()=>run({kind:'personal'});$('day').onclick=()=>run({kind:'genre',seed:{label:'electronic'}});for(const [genre,color] of [['electronic','#176a50'],['hip hop','#963759'],['indie','#486894'],['ambient','#73604b']]){const b=make('button',genre,'genre');b.style.background=color;b.onclick=()=>run({kind:'genre',seed:{label:genre}});$('genres').append(b);}filters();
+
+</script></body></html>

@@ -1,0 +1,124 @@
+TAP version 13
+# Subtest: normalization rejects invalid and unplayable tracks
+ok 1 - normalization rejects invalid and unplayable tracks
+  ---
+  duration_ms: 2.755181
+  type: 'test'
+  ...
+# Subtest: merge deduplicates URI
+ok 2 - merge deduplicates URI
+  ---
+  duration_ms: 0.696419
+  type: 'test'
+  ...
+# Subtest: known only and discovery filters
+ok 3 - known only and discovery filters
+  ---
+  duration_ms: 3.574395
+  type: 'test'
+  ...
+# Subtest: seed excluded and blocked track excluded
+ok 4 - seed excluded and blocked track excluded
+  ---
+  duration_ms: 2.442539
+  type: 'test'
+  ...
+# Subtest: reject distant sound
+ok 5 - reject distant sound
+  ---
+  duration_ms: 0.57746
+  type: 'test'
+  ...
+# Subtest: language evidence
+ok 6 - language evidence
+  ---
+  duration_ms: 0.71669
+  type: 'test'
+  ...
+# Subtest: learning stored and account independent
+ok 7 - learning stored and account independent
+  ---
+  duration_ms: 1.073067
+  type: 'test'
+  ...
+# Subtest: AI order accepts exact candidate names only
+ok 8 - AI order accepts exact candidate names only
+  ---
+  duration_ms: 0.589277
+  type: 'test'
+  ...
+# Subtest: bridge fails closed if incomplete
+ok 9 - bridge fails closed if incomplete
+  ---
+  duration_ms: 1.115861
+  type: 'test'
+  ...
+# Subtest: preview never calls playback; account changes rejected
+ok 10 - preview never calls playback; account changes rejected
+  ---
+  duration_ms: 1.556245
+  type: 'test'
+  ...
+# Subtest: valid preferences match desktop values
+ok 11 - valid preferences match desktop values
+  ---
+  duration_ms: 1.482223
+  type: 'test'
+  ...
+# Subtest: preferences survive reopening and stay account scoped
+ok 12 - preferences survive reopening and stay account scoped
+  ---
+  duration_ms: 2.478433
+  type: 'test'
+  ...
+# Subtest: preview applies original ranker and language filter
+ok 13 - preview applies original ranker and language filter
+  ---
+  duration_ms: 7.687972
+  type: 'test'
+  ...
+# Subtest: genre fixture only returns matching genre
+ok 14 - genre fixture only returns matching genre
+  ---
+  duration_ms: 0.528176
+  type: 'test'
+  ...
+# Subtest: new request cancels stale result
+ok 15 - new request cancels stale result
+  ---
+  duration_ms: 3.404579
+  type: 'test'
+  ...
+# Subtest: native bridge refuses incomplete provider
+ok 16 - native bridge refuses incomplete provider
+  ---
+  duration_ms: 0.598261
+  type: 'test'
+  ...
+# Subtest: native adapter rejects invalid candidates and all playback calls
+ok 17 - native adapter rejects invalid candidates and all playback calls
+  ---
+  duration_ms: 0.788257
+  type: 'test'
+  ...
+# Subtest: native account change fails closed
+ok 18 - native account change fails closed
+  ---
+  duration_ms: 0.353382
+  type: 'test'
+  ...
+# Subtest: native provider results pass through original ranking
+ok 19 - native provider results pass through original ranking
+  ---
+  duration_ms: 1.770507
+  type: 'test'
+  ...
+1..19
+# tests 19
+# suites 0
+# pass 19
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 134.650862

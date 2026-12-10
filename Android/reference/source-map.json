@@ -1,0 +1,43 @@
+{
+  "desktop": "MyWave_0.9.3_AI_Beta.zip",
+  "archive_sha256": "248955779b4c7bbb8dc5f984198f93eeba9d6cf61ddc9af79c60af69270efba3",
+  "extension_sha256": "b99fda7a2c706478971c80525fc74fd4cdae03f50e0a4dfd38b72b873971d471",
+  "extracted_line_ranges": [
+    [
+      64,
+      80
+    ],
+    [
+      82,
+      87
+    ],
+    [
+      144,
+      158
+    ],
+    [
+      203,
+      203
+    ],
+    [
+      207,
+      231
+    ],
+    [
+      248,
+      249
+    ],
+    [
+      252,
+      274
+    ],
+    [
+      332,
+      336
+    ],
+    [
+      580,
+      582
+    ]
+  ]
+}

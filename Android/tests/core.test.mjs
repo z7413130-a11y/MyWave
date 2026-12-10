@@ -1,0 +1,18 @@
+import test from 'node:test';
+import assert from 'node:assert/strict';
+import {createCore} from '../core/ranking.mjs';
+import {capabilities,connectRanking,requiredMethods} from '../core/host.mjs';
+const storage=()=>{const m=new Map();return {getItem:k=>m.get(k),setItem:(k,v)=>m.set(k,v)};};
+const track=(n,opts={})=>({uri:'spotify:track:'+String(n).padStart(22,'0'),name:'Test '+n,artists:[{name:'Artist '+n}],genres:['electronic'],energy:.5,valence:.5,danceability:.5,tempo:120,...opts});
+const entry=(n,opts={})=>({track:track(n),affinity:110,catalog:true,...opts});
+const prefs={mode:'mix',mood:'any',activity:'any',language:'any'};
+test('normalization rejects invalid and unplayable tracks',()=>{const c=createCore(storage());assert.equal(c.normalize({uri:'bad'}),null);assert.equal(c.normalize(track(1,{is_playable:false})),null);assert.equal(c.normalize(track(1)).uri,track(1).uri);});
+test('merge deduplicates URI',()=>{const c=createCore(storage());assert.equal(c.merge([entry(1),entry(1)]).length,1);});
+test('known only and discovery filters',()=>{const c=createCore(storage());const xs=[entry(1,{known:true}),entry(2)];assert.deepEqual(c.rank(xs,{...prefs,mode:'known'},'personal',new Set()).map(x=>x.track.uri),[track(1).uri]);assert.deepEqual(c.rank(xs,{...prefs,mode:'discover'},'personal',new Set()).map(x=>x.track.uri),[track(2).uri]);});
+test('seed excluded and blocked track excluded',()=>{const c=createCore(storage());const result=c.rankTrack([entry(1),entry(2),entry(3)],prefs,c.normalize(track(1)),new Set([track(2).uri]),6);assert.deepEqual(result.map(x=>x.track.uri),[track(3).uri]);});
+test('reject distant sound',()=>{const c=createCore(storage());const a=c.normalize(track(1,{energy:0,valence:0,danceability:0,instrumentalness:0}));const b=entry(2,{track:track(2,{energy:1,valence:1,danceability:1,instrumentalness:1})});assert.equal(c.rankTrack([b],prefs,a,new Set(),6).length,0);});
+test('language evidence',()=>{const c=createCore(storage());assert.equal(c.languageTier(entry(1,{track:c.normalize(track(1,{language:'ru'}))}),'ru'),2);assert.equal(c.languageTier(entry(2,{track:c.normalize(track(2,{language:'en'}))}),'ru'),0);});
+test('learning stored and account independent',()=>{const a=storage(),c=createCore(a);c.learn({uri:track(1).uri,title:'Test',artist:'Artist'},'like');assert.equal(createCore(a).memory().tracks[track(1).uri].score,5);assert.equal(createCore(storage()).memory().tracks[track(1).uri],undefined);});
+test('AI order accepts exact candidate names only',()=>{const c=createCore(storage());const items=[entry(1),entry(2)];assert.deepEqual([...c.aiSeedOrder([{title:'Fake',artist:'Fake'},{title:'Test 2',artist:'Artist 2'}],items).keys()],[track(2).uri]);});
+test('bridge fails closed if incomplete',()=>{assert.equal(capabilities({}).ready,false);assert.throws(()=>connectRanking({}),/incomplete/);});
+test('preview never calls playback; account changes rejected',async()=>{let account='test',playback=0;const host=Object.fromEntries(requiredMethods.map(k=>[k,()=>{playback++;}]));Object.assign(host,{accountId:()=>account,getItem:()=>null,setItem:()=>{},getCandidates:async()=>[entry(2)]});const c=connectRanking(host);assert.equal((await c.preview({kind:'track',seed:track(1)})).length,1);assert.equal(playback,0);account='other';await assert.rejects(c.preview(),/Account changed/);});

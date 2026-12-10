@@ -1,0 +1,1 @@
+Chromium 390px: play preview, filter, AI panel, genre, no page errors/overflow — PASS (set_content, local file navigation blocked by environment policy). Persistence covered by Node tests. Android compile/runtime not tested.
