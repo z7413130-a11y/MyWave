@@ -1,4 +1,4 @@
-name: MyWave Android - Standalone Artwork Preload & Player Transition
+name: MyWave Android - Standalone Spotify Wave Motion
 on:
   workflow_dispatch:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test desktop source, native session, transport and artwork preload
+      - name: Test desktop source, native session, transport, artwork preload and visual runtime
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -78,7 +78,7 @@ jobs:
           from verify_spotify_navigation import Dex
 
           patch_list = json.loads(Path('upstream/patches-list.json').read_text(encoding='utf-8'))
-          assert patch_list['version'] == '0.7.15', patch_list['version']
+          assert patch_list['version'] == '0.7.16', patch_list['version']
           assert [patch['name'] for patch in patch_list['patches']] == ['MyWave'], 'Unexpected public patches'
           p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
           assert len(p) == 1, f'Expected one Morphe bundle, got {p}'
@@ -136,7 +136,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.15-Standalone
+          name: MyWave-Android-Morphe-0.7.16-Standalone
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/patches-list.json
