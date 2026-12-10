@@ -70,7 +70,9 @@ jobs:
           bundle="$extracted/Library/Application Support/MyWave.bundle"
           test -s "$tweak/MyWave.dylib"
           xcrun lipo "$tweak/MyWave.dylib" -verify_arch arm64
-          cmp MyWave.plist "$tweak/MyWave.plist"
+          plutil -convert xml1 -o "$extracted/filter-original.xml" MyWave.plist
+          plutil -convert xml1 -o "$extracted/filter-packaged.xml" "$tweak/MyWave.plist"
+          diff -u "$extracted/filter-original.xml" "$extracted/filter-packaged.xml"
           diff -qr 'layout/Library/Application Support/MyWave.bundle' "$bundle"
 
           dist="$GITHUB_WORKSPACE/mywave-dist"
