@@ -112,3 +112,43 @@ html,body{height:100%;min-height:0;overflow:hidden!important;overscroll-behavior
 #mywave-root .mw-tune-panel734 .mw-tune-extra input{flex:1 1 160px;min-height:44px;max-width:100%}
 #mywave-root .mw-tune-panel734 .mw-tune-footer713{grid-template-columns:minmax(0,1fr) minmax(0,1.5fr);gap:8px;padding-top:10px}
 #mywave-root .mw-tune-panel734 .mw-tune-footer713 button{min-height:48px}
+
+/* 0.7.10 Android hero: centered large transport above the mode pill.
+   Three equal-sided columns keep Play exactly centered even with AI enabled. */
+#mywave-root .mw-root .mw-hero-actions733{
+  --mw-mobile-play710:88px;--mw-action-height737:44px;
+  display:grid;grid-template-columns:minmax(0,1fr) var(--mw-mobile-play710) minmax(0,1fr);
+  grid-template-rows:auto auto;align-items:center;justify-items:center;
+  width:100%;max-width:100%;gap:14px 0!important;margin-top:24px!important;
+}
+#mywave-root .mw-root .mw-hero-actions733 .mw-hero-play733{
+  grid-column:2;grid-row:1;width:var(--mw-mobile-play710);height:var(--mw-mobile-play710);
+  min-width:var(--mw-mobile-play710);min-height:var(--mw-mobile-play710);
+  background:#1ed760;color:#080808;border-radius:50%;padding:0;
+}
+#mywave-root .mw-root .mw-hero-actions733 .mw-hero-play733:not(:disabled):hover{background:#1ed760}
+#mywave-root .mw-hero-actions733 .mw-hero-play733 .mw-play-swap735,
+#mywave-root .mw-hero-actions733 .mw-hero-play733 .mw-play-state735{width:48px;height:48px}
+#mywave-root .mw-hero-actions733 .mw-hero-play733 svg{width:44px;height:44px}
+#mywave-root .mw-hero-actions733 .mw-hero-play733 .mw-play-spinner7314{width:29px;height:29px;border-width:3px}
+#mywave-root .mw-root .mw-hero-actions733 .mw-tune-trigger734,
+#mywave-root .mw-root .mw-hero-actions733 .mw-context-pill{
+  grid-column:1/-1;grid-row:2;justify-self:center;align-self:center;
+  width:min(260px,100%);max-width:100%;min-width:0;height:auto;min-height:44px;
+  border:0;border-radius:999px;background:rgba(48,48,48,.76);color:#fff;
+  padding:4px 6px;box-shadow:none;
+}
+#mywave-root .mw-root .mw-hero-actions733 .mw-tune-trigger734{padding:10px 16px;justify-content:center;gap:8px;white-space:normal}
+#mywave-root .mw-root .mw-hero-actions733 .mw-context-pill{display:flex;align-items:center;gap:0;animation:none}
+#mywave-root .mw-hero-actions733 .mw-context-pill::before{content:"";flex:0 0 36px}
+#mywave-root .mw-hero-actions733 .mw-context-label{flex:1;min-width:0;text-align:center;white-space:normal;overflow-wrap:anywhere;line-height:1.28;font-size:13px;font-weight:650}
+#mywave-root .mw-root .mw-hero-actions733 .mw-context-close{flex:0 0 36px;width:36px;height:36px;opacity:1;color:#fff;padding:0}
+#mywave-root .mw-hero-actions733 .mw-context-close svg{width:18px;height:18px}
+#mywave-root .mw-root .mw-hero-actions733 .mw-ai-toggle083{
+  grid-column:3;grid-row:1;justify-self:start;margin-left:12px;
+  width:44px;height:44px;min-width:44px;min-height:44px;
+}
+/* On the narrow keyboard viewport the taller controls must not be overlapped by
+   feedback. Keep the existing feedback lift, limited by the actual stage height. */
+#mywave-root .mw-hero.mw-mobile-feedback078 .mw-mobile-hero-main:not(.mw-mobile-tune-open){margin-bottom:calc(-1 * clamp(60px,12vh,96px))}
+#mywave-root .mw-mobile-hero-main.mw-mobile-tune-open{height:auto;min-height:calc(var(--mw-hero-height)/2 + 74px);justify-content:flex-end;padding-top:12px}
