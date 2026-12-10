@@ -1,4 +1,4 @@
-name: MyWave Android - Standalone Animated Track Controls
+name: MyWave Android - Standalone Animated Player UI
 on:
   workflow_dispatch:
   push:
@@ -78,7 +78,7 @@ jobs:
           from verify_spotify_navigation import Dex
 
           patch_list = json.loads(Path('upstream/patches-list.json').read_text(encoding='utf-8'))
-          assert patch_list['version'] == '0.7.12', patch_list['version']
+          assert patch_list['version'] == '0.7.13', patch_list['version']
           assert [patch['name'] for patch in patch_list['patches']] == ['MyWave'], 'Unexpected public patches'
           p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
           assert len(p) == 1, f'Expected one Morphe bundle, got {p}'
@@ -135,7 +135,7 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.12-Standalone
+          name: MyWave-Android-Morphe-0.7.13-Standalone
           path: |
             upstream/patches/build/libs/*.mpp
             upstream/patches-list.json
