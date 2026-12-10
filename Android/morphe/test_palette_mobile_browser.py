@@ -1,9 +1,10 @@
-"""Exercise the actual 0.7.16 Canvas runtime in Chromium (not Android)."""
+"""Exercise the actual 0.7.17 Canvas runtime in Chromium (not Android)."""
 from pathlib import Path
 from playwright.sync_api import sync_playwright
 from build_desktop import mobile_styles,build
 here=Path(__file__).resolve().parent
 runtime=(here/'visual-runtime.js').read_text();g=build();css=mobile_styles()
+assert 'ctx.stroke(' not in runtime and 'ctx.lineWidth' not in runtime
 assert 'setWavePalette' not in g and 'mwWaveRenderer716(canvas,MW_DEFAULT_PALETTE)' in g
 assert "className:'mw-wave-canvas716'" in g
 colors=['#aa1122','#bb3322','#cc5522','#dd7722','#ee9933','#ffaa44']
@@ -25,7 +26,12 @@ with sync_playwright() as pw:
     assert page.evaluate('wave.snapshot().active')==1
     assert page.evaluate('energy().r>energy().g*1.25')
     assert page.evaluate('wave.snapshot().phase')>phase
-    page.screenshot(path='/tmp/mw716-playing.png')
+    page.screenshot(path='/tmp/mw717-playing.png')
+    # A saturated violet cover, similar in hue to the visual reference, must
+    # remain dark and chromatic, not turn into a white outline.
+    page.evaluate('wave.setPalette(["#231567","#39238d","#130c43","#4135a1","#352382","#9584c9"])');page.wait_for_timeout(1000)
+    assert page.evaluate('energy().b>energy().r*1.35 && energy().b>energy().g*1.35')
+    page.screenshot(path='/tmp/mw717-violet.png')
     # Reverse mid-transition: keep the current color and morph instead of snapping.
     page.evaluate('wave.setPlaying(false)');page.wait_for_timeout(200)
     before=page.evaluate('wave.snapshot().active');assert 0<before<1
@@ -37,7 +43,7 @@ with sync_playwright() as pw:
     assert page.evaluate('canvas===document.querySelector("canvas")')
     page.evaluate('wave.setPlaying(false)');page.wait_for_timeout(850)
     assert page.evaluate('wave.snapshot().active')==0 and page.evaluate('energy().g>energy().r*1.5')
-    page.screenshot(path='/tmp/mw716-paused.png')
+    page.screenshot(path='/tmp/mw717-paused.png')
     page.evaluate('wave.setVisible(false)');before=page.evaluate('wave.snapshot().phase');page.wait_for_timeout(150)
     assert page.evaluate('wave.snapshot().phase')==before and not page.evaluate('wave.snapshot().pending')
     page.evaluate('wave.setVisible(true);wave.setPerformance(true)');page.wait_for_timeout(1050)
