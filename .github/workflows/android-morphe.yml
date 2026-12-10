@@ -1,4 +1,4 @@
-name: MyWave Android - Mobile UI and native library
+name: MyWave Android - Standalone
 on:
   workflow_dispatch:
   push:
@@ -39,7 +39,7 @@ jobs:
       - name: Install pinned mobile React runtime
         working-directory: Android/morphe
         run: npm ci --ignore-scripts --no-audit --no-fund
-      - name: Test desktop source, native session, queue and mobile settings
+      - name: Test desktop source, native session, queue and standalone settings
         run: python3 Android/morphe/test_desktop_port.py upstream
       - name: Apply integration
         run: python3 Android/morphe/apply.py upstream
@@ -49,7 +49,9 @@ jobs:
           GITHUB_TOKEN: ${{ secrets.MORPHE_PACKAGES_TOKEN || secrets.GITHUB_TOKEN }}
           GITHUB_ACTOR: ${{ github.actor }}
           JAVA_TOOL_OPTIONS: -Drobolectric.dependency.repo.url=https://repo.maven.apache.org/maven2
-        run: ./gradlew :extensions:extension:testDebugUnitTest :patches:test buildAndroid --no-daemon
+        run: |
+          ./gradlew :extensions:extension:testDebugUnitTest :patches:test :patches:buildAndroid --no-daemon
+          ./gradlew :patches:generatePatchesList -x :patches:build --no-daemon
       - name: Report Android test failures
         if: failure()
         run: |
@@ -68,28 +70,35 @@ jobs:
       - name: Verify mobile bundle
         run: |
           python3 - <<'PY'
+          import json
           from pathlib import Path
           from zipfile import ZipFile
+          patch_list = json.loads(Path('upstream/patches-list.json').read_text(encoding='utf-8'))
+          assert patch_list['version'] == '0.7.3', patch_list['version']
+          assert [patch['name'] for patch in patch_list['patches']] == ['MyWave'], 'Unexpected public patches'
           p=list(Path('upstream/patches/build/libs').glob('*.mpp'))
-          assert p, 'No Morphe bundle'
+          assert len(p) == 1, f'Expected one Morphe bundle, got {p}'
           for f in p:
               with ZipFile(f) as z:
+                  manifest = z.read('META-INF/MANIFEST.MF').decode('utf-8')
+                  assert 'Name: MyWave Android patches' in manifest.splitlines(), manifest
                   assert 'classes.dex' in z.namelist(), 'Not a mobile Morphe bundle'
                   dex = z.read('classes.dex')
                   assert b'MyWavePatchKt' in dex and b'MyWave' in dex, 'Independent MyWave patch missing'
+                  assert b'Spicetify extensions' not in dex, 'Public Spicetify extensions patch found'
                   assert b'MyWaveAccount;' in dex and b'getCanonicalUsername' in dex, 'Native account lifecycle hook missing'
                   assert b'mywave_navigation' not in dex and b'mywave.xml' not in dex, 'Obsolete MyWave resource patch'
                   native = z.read('extensions/settings.dex')
                   assert native.startswith(b'dex\n'), 'Invalid native bridge DEX'
-                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave', b'resolveLabel', b'mywave_seed']:
+                  for symbol in [b'MyWaveNativeTabs', b'MyWaveRouteRegistrar', b'MyWaveRouteMatcher', b'MyWaveFragment', b'MyWaveScreenFactory', b'MyWaveAnalytics', b'spotify:internal:mywave', b'resolveLabel', b'mywave_seed', b'mywave:settings']:
                       assert symbol in native, f'Missing {symbol!r} in assembled native bridge'
                   extension = z.read('extensions/spotify.mpe')
                   assert extension.startswith(b'dex\n'), 'Invalid Spotify extension DEX'
-                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed', b'openSettings', b'closeSettings', b'Wave and AI preferences']:
+                  for symbol in [b'MyWavePort;', b'MyWavePage;', b'MyWaveQueue;', b'MyWaveAccount;', b'myWaveIdentity', b'mywave_seed', b'openSettings', b'closeSettings']:
                       assert symbol in extension, f'Missing {symbol!r} in the Spotify extension'
                   assert b'https://api.spotify.com/v1/me\x00' not in extension, 'Obsolete bridge profile gate'
                   assert b'MyWaveNavigation' not in native and b'MyWaveNavigation' not in extension, 'Obsolete navigation bridge'
-                  print(f'{f.name}: native navigation, account hook and Spotify settings entry verified')
+                  print(f'{f.name}: MyWave Android patches, one public patch (MyWave)')
           PY
       - name: Archive corresponding modified upstream source
         run: |
@@ -114,9 +123,10 @@ jobs:
           PY
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-Android-Morphe-0.7.2
+          name: MyWave-Android-Morphe-0.7.3-Standalone
           path: |
             upstream/patches/build/libs/*.mpp
+            upstream/patches-list.json
             upstream/LICENSE
             upstream/NOTICE
             upstream/THIRD_PARTY_NOTICES.md

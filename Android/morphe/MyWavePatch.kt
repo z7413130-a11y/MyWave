@@ -41,11 +41,11 @@ private fun MutableMethod.anchor(opcode: Opcode, ref: String): Int {
 @Suppress("unused")
 val myWavePatch = bytecodePatch(
     name = "MyWave",
-    description = "Adds Wave as a native Spotify bottom tab, with its own destination. Automatically installs Spicetify extensions.",
+    description = "Adds Wave as a native Spotify bottom tab, with its own destination. No external Spicetify patch required.",
     default = false,
 ) {
     compatibleWith(spotifyCompatibility)
-    dependsOn(extensionsPatch)
+    dependsOn(myWaveMenuPatch)
     execute {
         // Observe Spotify's own already-authenticated account scope. The native call and all
         // its original arguments/results remain intact. The same scope clears on shutdown.

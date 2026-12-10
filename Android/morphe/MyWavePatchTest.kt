@@ -1,15 +1,16 @@
 package app.spicetify.patches.spotify.extensions
-
-import org.junit.jupiter.api.Assertions.assertEquals
-import org.junit.jupiter.api.Assertions.assertFalse
-import org.junit.jupiter.api.Assertions.assertTrue
+import app.spicetify.patches.spotify.settings.settingsPatch
+import org.junit.jupiter.api.Assertions.*
 import org.junit.jupiter.api.Test
-
 class MyWavePatchTest {
-    @Test fun `MyWave is independently selectable and requires Spicetify extensions`() {
+    @Test fun `MyWave depends only on private bridges`() {
         assertEquals("MyWave", myWavePatch.name)
         assertFalse(myWavePatch.default)
-        assertTrue(myWavePatch.dependencies.contains(extensionsPatch))
-        assertFalse(extensionsPatch.dependencies.contains(myWavePatch))
+        assertEquals(setOf(myWaveMenuPatch), myWavePatch.dependencies)
+        assertNull(myWaveMenuPatch.name)
+        assertEquals(setOf(playerBridgePatch), myWaveMenuPatch.dependencies)
+        assertNull(playerBridgePatch.name)
+        assertEquals(setOf(settingsPatch), playerBridgePatch.dependencies)
+        assertNull(settingsPatch.name)
     }
 }

@@ -10,7 +10,7 @@ assert s[a:b] in g, 'Desktop ranking or queue logic changed'
 a=s.index('// MyWave AI 0.8.0:');b=s.index('(function mwBoot070(){');assert s[a:b] in g
 for name in ['MyWaveGate070','MyWaveApp','MyWaveDay070','MyWaveDirections','MyWaveStats070','mwSpotifyPreferences726','mwMiniDraft090']:
     assert name in g,name
-assert '0.7.2 / 0.9.3 AI Beta' in g
+assert '0.7.3 / 0.9.3 AI Beta' in g
 assert "className:'mw-bass-option'" not in g
 assert "topButton724('full'" not in g and "mw-mobile-gear" not in g
 assert "className:'mw-mobile-hero-main'" in g
@@ -33,6 +33,6 @@ with tempfile.TemporaryDirectory() as td:
     subprocess.run(['node',str(here/'test_mobile_adapter.mjs')],check=True)
     settings=(pkg.parent/'settings'/'SpicetifySettingsScreen.java').read_text()
     assert settings.count('        if (!any) {\n            TextView empty')==1
-    assert 'MyWavePort.openSettings(activity)' in (here/'apply.py').read_text()
+    assert 'MyWavePort;->openSettings(Landroid/app/Activity;)V' in (here/'standalone.py').read_text()
     assert 'requestDisallowInterceptTouchEvent(true)' in (here/'MyWavePort.java').read_text()
 print('PASS: unchanged desktop engine and AI bytes, original React components, JS syntax, upstream menu anchors, queue wire adapter')

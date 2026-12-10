@@ -1,3 +1,17 @@
+# MyWave Android 0.7.3 — Standalone
+
+Base: 0.7.2 Mobile UI. Target: original Spotify 9.2.4.2644 (148916300).
+
+The standalone bundle has one public patch, MyWave. It removes the dependency on the named Spicetify extensions patch and all unrelated named patches from the staged upstream build. The pinned upstream project is still used as a build system and as licensed internal ABI/helper code (native player/router, settings row and track/artist menu primitives). Neither Spicetify marketplace nor its extension lifecycle is installed or started. The desktop-compatible `window.Spicetify` shim remains internal to MyWave; it does not require the Spicetify application or patch. GPLv3 upstream source/license and notices are retained.
+
+The settings entry is now Spotify Settings → MyWave, directly. Only preferences open there; the Wave page opens through its native bottom tab. Scroll and centering fixes from 0.7.2 are unchanged. Only the two seed-menu hooks are retained from the former extensions patch; no upstream Home, Library, Search, shuffle, podcast, ads, Premium or theme hooks are installed. The native Wave navigation and account hooks are unchanged. Player and settings bridges are private unnamed dependencies, with the player bridge explicitly starting no upstream extensions.
+
+CI verifies the generated public patch list, DEX package, private dependencies, and archives corresponding modified upstream source. Run `node --test Android/tests/*.test.mjs` and `python Android/morphe/test_desktop_port.py <pinned-upstream>` for local regression tests. Standalone source transform is checked against the exact upstream snapshot. Gradle compilation, actual APK patching and playback have not been verified locally. If stock Home/playback still fails with this bundle, the regression is not explained solely by the removed public Spicetify patch; investigate the remaining common navigation/router hooks or network/authentication via logs. Do not claim a fix before testing the device.
+
+Artifact: MyWave-Android-Morphe-0.7.3-Standalone. In Morphe remove the old MyWave/Spicetify source (do not mix with the official Spicetify source), import the standalone `.mpp`, patch the original APK with MyWave only, then test stock Home and playback before opening Wave.
+
+## Prior 0.7.2 documentation (historical)
+
 # MyWave Android 0.7.2 — Mobile UI & native library
 
 Target: Spotify 9.2.4.2644 (148916300), unchanged 0.9.3 desktop engine/AI/source. This is a source candidate; not a compiled or device-verified APK.

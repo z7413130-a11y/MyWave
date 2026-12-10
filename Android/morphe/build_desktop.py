@@ -21,7 +21,7 @@ def build():
 '''+pref[b:]
     pref=pref.replace("toggle('localBass','Локальный анализ басов Windows','Windows local bass analyzer');note('Локальный анализ работает только с запущенным помощником Windows.','Local bass analysis requires the Windows helper.');",'')
     a=pref.index("  group('Обновления MyWave'"); b=pref.index('return root;',a)
-    pref=pref[:a]+"  group('Версия MyWave','MyWave version');row('Android','Android').append(element('span','0.7.2 / 0.9.3 AI Beta','mw-prefs-version726'));"+pref[b:]
+    pref=pref[:a]+"  group('Версия MyWave','MyWave version');row('Android','Android').append(element('span','0.7.3 / 0.9.3 AI Beta','mw-prefs-version726'));"+pref[b:]
     pres=s[app_start:s.index('\nconst css090=',app_start)]
     # Remove the whole desktop-only header action group (settings and fullscreen).
     a=pres.index(",h('div',{className:'mw-top-actions070'},topButton724(")
@@ -38,7 +38,7 @@ def build():
     b="        notices085.toasts.length?"
     assert pres.count(b)==1
     pres=pres.replace(b,"        ),\n"+b,1)
-    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.2')
+    pres=pres.replace('MY WAVE  /  AI BETA 0.9.3','MY WAVE  /  ANDROID 0.7.3')
     # Only mobile gate presentation changes; account-scoped engine remains untouched.
     old_gate="h('main',{className:'mw-root'},h('p',{className:'mw-status'},slow?'Не удалось определить аккаунт. Проверь подключение к Spotify.':'Загрузка профиля Spotify…'))"
     new_gate="h('main',{className:'mw-root mw-mobile-account'},h('h1',null,'Моя волна'),h('p',{role:'status'},slow?'Ожидаем активную сессию Spotify. Проверь вход в аккаунт и подключение.':'Подключение к Spotify…'),slow?h('button',{type:'button',onClick:()=>window.__mwRetryAccount()},'Повторить'):null)"

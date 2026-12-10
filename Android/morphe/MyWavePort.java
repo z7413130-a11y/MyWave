@@ -40,6 +40,11 @@ public final class MyWavePort {
     private static String pendingSeed, seedRouter;
     private static long seedAt;
     public static void enable(){enabled=true;}
+    public static void initialize(Context context){
+        enable();
+        try { Extensions.setAppContext(context.getApplicationContext()); ActivityTracker.install(context); }
+        catch (RuntimeException e) { android.util.Log.w("MyWave", "Activity tracking initialization failed", e); }
+    }
     static boolean enabled(){return enabled;}
     public static boolean isInstalled(){return enabled;}
     static void openSeed(String uri){

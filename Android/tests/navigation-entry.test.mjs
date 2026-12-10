@@ -10,10 +10,10 @@ test('Native model is injected before rendering and shares the original feature 
   assert.match(native,/Lp\/sbz;->c:Lp\/sbz;/);
   assert.doesNotMatch(native,/LinearLayout|addView|findViewById/);
 });
-test('Native route and screen are included by the actual build, with no settings entry',()=>{
+test('Native route and screen are included by the actual build, with no Wave playback settings entry',()=>{
   const patch=read('MyWavePatch.kt'),apply=read('apply.py'),page=read('MyWavePort.java');
   assert.match(patch,/name = "MyWave"/);assert.match(patch,/default = false/);
-  assert.match(patch,/dependsOn\(extensionsPatch\)/);
+  assert.match(patch,/dependsOn\(myWaveMenuPatch\)/);assert.doesNotMatch(patch,/dependsOn\(extensionsPatch\)/);
   assert.match(patch,/Lp\/mlh;.*"<init>"/);assert.match(patch,/onlyMine/);
   assert.match(patch,/Lp\/ggp0;/);assert.match(patch,/isWaveIntent/);
   assert.match(apply,/nativebridge.*glob\('\*\.smali'\)/);assert.doesNotMatch(apply,/registry\.write_text|tracker\.write_text|InstalledPatches\.myWave/);

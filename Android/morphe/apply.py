@@ -32,28 +32,11 @@ b=b.replace(marker,marker+'''
     static String myWaveIdentity() { CosmosRouter current = router; return current == null || destroyed(current) ? "" : MyWaveAccount.identity(Integer.toHexString(System.identityHashCode(current))); }
 ''')
 bridge.write_text(b)
-# Only configuration is exposed inside Spotify's existing Spicetify settings.
-settings=pkg.parent/'settings'/'SpicetifySettingsScreen.java'
-text=settings.read_text()
-marker='        if (!any) {\n            TextView empty'
-assert text.count(marker)==1
-text=text.replace(marker,'        if (app.spicetify.extension.spotify.extensions.MyWavePort.isInstalled()) {\n            any = true;\n            SpotifyStyle.categoryRow(content, "encore_icon_edit_24", "MyWave",\n                "ru".equals(java.util.Locale.getDefault().getLanguage()) ? "Настройки волны и ИИ" : "Wave and AI preferences",\n                view -> app.spicetify.extension.spotify.extensions.MyWavePort.openSettings(activity));\n        }\n'+marker)
-settings.write_text(text)
-from patch_menus import patch as patch_menus
-patch_menus(pkg/'ExtensionMenus.java')
+# MyWave settings are exposed directly by standalone.py, not a Spicetify page.
 (pkg/'MyWavePage.java').write_text(java)
 # Smali is compiled by upstream assembleNativeSettings and included by settingsPatch.
 patchdir=up/'patches/src/main/kotlin/app/spicetify/patches/spotify/extensions'
 (patchdir/'MyWavePatch.kt').write_text((root/'morphe/MyWavePatch.kt').read_text())
-# Do not install unrelated stock-screen modifications by default. They remain optional.
-for rel in ['ads/BrandAdsPatch.kt','ads/PlayerAdCardsPatch.kt','home/HomePinsPatch.kt',
-            'navigation/PremiumTabPatch.kt','theme/ThemePatch.kt','privacy/SharingLinksPatch.kt',
-            'extensions/ExtensionsPatch.kt']:
-    f=patchdir.parent/rel
-    code=f.read_text()
-    assert code.count('default = true,')==1, rel
-    f.write_text(code.replace('default = true,','default = false,'))
-
 patchtests=up/'patches/src/test/kotlin/app/spicetify/patches/spotify/extensions'
 patchtests.mkdir(parents=True,exist_ok=True)
 (patchtests/'MyWavePatchTest.kt').write_text((root/'morphe/MyWavePatchTest.kt').read_text())
@@ -67,6 +50,8 @@ for src in sorted((root/'morphe/nativebridge').glob('*.smali')):
     dest=smali/src.name
     assert not dest.exists(), f'Use a clean pinned upstream: {dest}'
     dest.write_bytes(src.read_bytes())
+from standalone import isolate
+isolate(up)
 assert registry.read_text() == s
 assert 'MyWave' not in (pkg/'ActivityTracker.java').read_text()
 print('MyWave native model, route, Fragment and stock label wired into independently selectable Morphe patch')
