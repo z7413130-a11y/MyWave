@@ -60,7 +60,7 @@ jobs:
           [[ ${#packages[@]} == 1 && -f "${packages[0]}" ]]
           package="${packages[0]}"
           test "$(dpkg-deb -f "$package" Package)" = com.mywave.ios
-          test "$(dpkg-deb -f "$package" Version)" = 0.1.3
+          test "$(dpkg-deb -f "$package" Version)" = 0.1.4
           test "$(dpkg-deb -f "$package" Architecture)" = iphoneos-arm
           dpkg-deb -f "$package" Depends | grep -F 'dev.theos.orion'
 
@@ -77,11 +77,11 @@ jobs:
 
           dist="$GITHUB_WORKSPACE/mywave-dist"
           mkdir -p "$dist"
-          cp "$package" "$tweak/MyWave.dylib" "$tweak/MyWave.plist" LICENSE README_RU.md "$dist/"
+          cp "$package" "$tweak/MyWave.dylib" "$tweak/MyWave.plist" LICENSE README_RU.md DEBUG_0.1.4.md "$dist/"
           cp -R "$bundle" LICENSES "$dist/"
           cp MyWavePort/THIRD_PARTY_NOTICES.md "$dist/"
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-iOS-0.1.3-Standalone
+          name: MyWave-iOS-0.1.4-Debug-rootful
           path: mywave-dist
           if-no-files-found: error

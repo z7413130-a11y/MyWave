@@ -12,7 +12,7 @@ private struct MyWaveSettingsHome: View {
                 VStack(spacing: 8) {
                     Image(systemName: "waveform").font(.system(size: 44)).foregroundColor(.green)
                     Text("MyWave").font(.title).bold()
-                    Text("0.1.3 · Standalone").font(.footnote).foregroundColor(.secondary)
+                    Text("0.1.4 · Debug").font(.footnote).foregroundColor(.secondary)
                 }.frame(maxWidth: .infinity).padding(.vertical, 16)
                 Button(action: openWave) {
                     MyWaveNavigationSectionView(color: .green, title: "Моя волна", imageSystemName: "waveform")
@@ -44,6 +44,7 @@ final class MyWaveSettingsController: MyWavePageViewController {
         ])
         hosting.didMove(toParent: self)
     }
+    @objc func closeDebugPage() { dismiss(animated: true) }
     private func openWave(_ preferences: Bool) {
         let wave = MyWaveViewController()
         wave.openPreferencesOnLoad = preferences

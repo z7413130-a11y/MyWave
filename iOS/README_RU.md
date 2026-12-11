@@ -1,3 +1,7 @@
+# MyWave iOS 0.1.4 — Debug
+
+**Изменения и тестирование 0.1.4:** см. [DEBUG_0.1.4.md](DEBUG_0.1.4.md). Ниже — базовая документация 0.1.3.
+
 # MyWave iOS 0.1.3 — Standalone Preview
 
 Самостоятельный исходный проект MyWave для Spotify iOS. Не требует установки EeveeSpotify или его полного исходного дерева. Использованы выбранные элементы инфраструктуры настроек EeveeSpotifyReborn Swift 6.2.2 (GPL-3.0). Сохранены Theos, Orion, libroot, UIKit, SwiftUI, WebKit и React/ReactDOM 18.3.1. В этом архиве нет модулей обхода подписки.

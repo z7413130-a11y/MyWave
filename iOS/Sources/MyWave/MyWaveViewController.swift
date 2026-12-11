@@ -77,7 +77,8 @@ final class MyWaveViewController: MyWavePageViewController, WKNavigationDelegate
     private var resources: URL? {
         let injected=Bundle.main.url(forResource:"MyWave",withExtension:"bundle")
         let installed=URL(fileURLWithPath:jbRootPath("/Library/Application Support/MyWave.bundle"))
-        return (injected ?? installed).appendingPathComponent("MyWave",isDirectory:true)
+        let candidates = [injected, Optional(installed), URL(fileURLWithPath: "/var/jb/Library/Application Support/MyWave.bundle"), URL(fileURLWithPath: "/Library/Application Support/MyWave.bundle")].compactMap { $0 }
+        return candidates.map { $0.appendingPathComponent("MyWave", isDirectory: true) }.first { FileManager.default.fileExists(atPath: $0.appendingPathComponent("index.html").path) }
     }
     override func viewDidLoad() {
         super.viewDidLoad(); title="Моя волна"; view.backgroundColor=UIColor(white:0.07,alpha:1)

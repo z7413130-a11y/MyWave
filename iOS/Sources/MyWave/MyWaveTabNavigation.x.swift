@@ -5,7 +5,7 @@ import Orion
 // A Spotify-specific/custom tab implementation needs its own confirmed adapter.
 private final class MyWaveTabController: UINavigationController { }
 
-private enum MyWaveTabNavigation {
+enum MyWaveTabNavigation {
     private static let installed = NSHashTable<UITabBarController>.weakObjects()
     private static let inspected = NSHashTable<UITabBarController>.weakObjects()
     private static var installing = false

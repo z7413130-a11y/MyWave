@@ -2,6 +2,19 @@
 // Append after the original section instead of replacing its row count/index.
 import Orion
 import UIKit
+import ObjectiveC.runtime
+
+struct MyWaveSettingsGroup: HookGroup {}
+
+enum MyWaveSettingsGate {
+    static func tryActivate() {
+        guard !MyWaveSettingsGroup.isActive, let cls = NSClassFromString("ProfileSettingsSection") else { return }
+        let selectors = ["numberOfRows", "cellForRow:", "didSelectRow:"]
+        guard selectors.allSatisfy({ class_getInstanceMethod(cls, NSSelectorFromString($0)) != nil }) else { return }
+        MyWaveSettingsGroup().activate()
+    }
+}
+
 
 private enum MyWaveSettingsNavigation {
     static func findRoot(_ controller: UIViewController) -> UIViewController? {
@@ -20,6 +33,7 @@ private enum MyWaveSettingsNavigation {
     }
 }
 class MyWaveProfileSettingsSectionHook: ClassHook<NSObject> {
+    typealias Group = MyWaveSettingsGroup
     static let targetName = "ProfileSettingsSection"
     func numberOfRows() -> Int { orig.numberOfRows() + 1 }
     func cellForRow(_ row: Int) -> UITableViewCell {
