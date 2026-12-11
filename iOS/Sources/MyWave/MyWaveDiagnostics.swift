@@ -78,7 +78,25 @@ enum MyWaveDiagnostics {
         let installedOK = FileManager.default.fileExists(atPath: installed)
         let injectedOK = injected.map { FileManager.default.fileExists(atPath: $0) } ?? false
         let classes = Array(Set(nodes.map { NSStringFromClass(type(of: $0)) })).sorted()
-        return (["MyWave \(build): Orion OK", "Spotify \(version) (\(number))", "Bundle: \(bundle.bundleIdentifier ?? "?")", "iOS: \(UIDevice.current.systemVersion)", "Resources: installed=\(installedOK) injected=\(injectedOK)", "Resource path: \(installed)", "UIKit tab controllers: \(tabs.count)", "Settings hook group active: \(MyWaveSettingsGroup.isActive)", "Native player driver: \(!MyWaveNativeSpotify.shared.identity.isEmpty)"] + tabState + classState + methodState + ["Controllers:"] + classes + ["Orion errors: \(hookErrors.count)"] + hookErrors).joined(separator: "\n")
+        var lines: [String] = [
+            "MyWave \(build): Orion OK",
+            "Spotify \(version) (\(number))",
+            "Bundle: \(bundle.bundleIdentifier ?? "?")",
+            "iOS: \(UIDevice.current.systemVersion)",
+            "Resources: installed=\(installedOK) injected=\(injectedOK)",
+            "Resource path: \(installed)",
+            "UIKit tab controllers: \(tabs.count)",
+            "Settings hook group active: \(MyWaveSettingsGroup.isActive)",
+            "Native player driver: \(!MyWaveNativeSpotify.shared.identity.isEmpty)"
+        ]
+        lines.append(contentsOf: tabState)
+        lines.append(contentsOf: classState)
+        lines.append(contentsOf: methodState)
+        lines.append("Controllers:")
+        lines.append(contentsOf: classes)
+        lines.append("Orion errors: \(hookErrors.count)")
+        lines.append(contentsOf: hookErrors)
+        return lines.joined(separator: "\n")
     }
 
     private static func inspect(attempt: Int) {
