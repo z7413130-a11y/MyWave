@@ -1,25 +1,22 @@
 name: Build MyWave iOS standalone
-
 on:
   workflow_dispatch:
   push:
     paths:
       - 'iOS/**'
       - '.github/workflows/build-ios.yml'
-
 permissions:
   contents: read
-
 jobs:
   build:
     runs-on: macos-15
-    timeout-minutes: 30
+    strategy:
+      fail-fast: false
+      matrix:
+        scheme: [rootless, rootful]
     env:
       THEOS: ${{ github.workspace }}/theos
       DEVELOPER_DIR: /Applications/Xcode_16.4.app/Contents/Developer
-    defaults:
-      run:
-        working-directory: iOS
     steps:
       - uses: actions/checkout@v4
         with:
@@ -38,50 +35,74 @@ jobs:
         run: |
           brew install make dpkg ldid
           echo "$(brew --prefix make)/libexec/gnubin" >> "$GITHUB_PATH"
-          xcrun --sdk iphoneos --show-sdk-version
-      - name: Build and verify MyWave resources
+      - name: Build assets, test and package
         run: |
+          set -euo pipefail
+          if [ -f iOS/MyWave.plist ]; then cd iOS; fi
           npm ci --prefix MyWavePort/morphe --ignore-scripts
           assets='layout/Library/Application Support/MyWave.bundle/MyWave'
           python3 MyWavePort/build_assets.py "$assets"
           cmp MyWavePort/verified/mywave-core.js "$assets/mywave-core.js"
           cmp MyWavePort/verified/mywave.css "$assets/mywave.css"
-          node --test MyWavePort/morphe/test_*.mjs
-      - name: Test Swift bridge and tab policy
-        run: |
-          swiftc Sources/MyWave/MyWaveNativeSpotify.swift MyWavePort/tests/main.swift -o "${RUNNER_TEMP}/mywave-native-test"
-          "${RUNNER_TEMP}/mywave-native-test"
-          swiftc Sources/MyWave/MyWaveTabPolicy.swift MyWavePort/tests/tab/main.swift -o "${RUNNER_TEMP}/mywave-tab-test"
-          "${RUNNER_TEMP}/mywave-tab-test"
-      - name: Build and verify the arm64 tweak
-        run: |
-          make package FINALPACKAGE=1
-          packages=(packages/*.deb)
-          [[ ${#packages[@]} == 1 && -f "${packages[0]}" ]]
-          package="${packages[0]}"
-          test "$(dpkg-deb -f "$package" Package)" = com.mywave.ios
-          test "$(dpkg-deb -f "$package" Version)" = 0.1.4
-          test "$(dpkg-deb -f "$package" Architecture)" = iphoneos-arm
-          dpkg-deb -f "$package" Depends | grep -F 'dev.theos.orion'
-
-          extracted="$(mktemp -d)"
-          dpkg-deb -x "$package" "$extracted"
-          tweak="$extracted/Library/MobileSubstrate/DynamicLibraries"
-          bundle="$extracted/Library/Application Support/MyWave.bundle"
-          test -s "$tweak/MyWave.dylib"
-          xcrun lipo "$tweak/MyWave.dylib" -verify_arch arm64
-          plutil -convert xml1 -o "$extracted/filter-original.xml" MyWave.plist
-          plutil -convert xml1 -o "$extracted/filter-packaged.xml" "$tweak/MyWave.plist"
-          diff -u "$extracted/filter-original.xml" "$extracted/filter-packaged.xml"
-          diff -qr 'layout/Library/Application Support/MyWave.bundle' "$bundle"
-
+          (cd MyWavePort/morphe; for test in test*.mjs; do node "$test"; done)
+          # Run the actual new Objective-C bridge against a mock host on macOS.
+          xcrun --sdk macosx clang -fobjc-arc -fblocks -framework Foundation -I Sources/MyWave Sources/MyWave/MWBridge.m MyWavePort/tests/bridge.m -o /tmp/mywave-native-test
+          /tmp/mywave-native-test
+          if [ "${{ matrix.scheme }}" = rootless ]; then
+            make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
+            expected=iphoneos-arm64
+          else
+            make package FINALPACKAGE=1
+            expected=iphoneos-arm
+          fi
+          # Verify the actual packaged binaries, not intermediate .theos outputs.
+          shopt -s nullglob
+          debs=(packages/*.deb)
+          test "${#debs[@]}" = 1
+          deb="${debs[0]}"
+          test "$(dpkg-deb -f "$deb" Package)" = com.mywave.ios
+          test "$(dpkg-deb -f "$deb" Architecture)" = "$expected"
+          test "$(dpkg-deb -f "$deb" Version)" = 0.1.6
+          dpkg-deb -c "$deb"
+          staging=$(mktemp -d)
+          dpkg-deb -x "$deb" "$staging"
+          prefix="$staging"
+          if [ "$expected" = iphoneos-arm64 ]; then prefix="$staging/var/jb"; fi
+          tweaks="$prefix/Library/MobileSubstrate/DynamicLibraries"
+          for name in MyWave MyWaveProbe; do
+            test -s "$tweaks/$name.dylib"
+            test -s "$tweaks/$name.plist"
+            plutil -lint "$tweaks/$name.plist"
+            xcrun lipo "$tweaks/$name.dylib" -verify_arch arm64
+            otool -L "$tweaks/$name.dylib"
+          done
+          python3 MyWavePort/tests/check_package.py "$tweaks"
+          # Neither runtime library may depend on the old Swift/Orion/Eevee modules.
+          for name in MyWave MyWaveProbe; do
+            if otool -L "$tweaks/$name.dylib" | grep -Ei 'Orion|libswift|Eevee|libroot\.dylib'; then
+              echo "Unexpected runtime dependency in $name" >&2; exit 1
+            fi
+          done
+          if dpkg-deb -f "$deb" Depends | grep -Ei 'Orion|Eevee|libroot'; then exit 1; fi
+          otool -l "$tweaks/MyWave.dylib" > /tmp/mywave-load-commands.txt
+          otool -L "$tweaks/MyWave.dylib" > /tmp/mywave-dependencies.txt
+          mkdir -p "$GITHUB_WORKSPACE/mywave-dist"
           dist="$GITHUB_WORKSPACE/mywave-dist"
-          mkdir -p "$dist"
-          cp "$package" "$tweak/MyWave.dylib" "$tweak/MyWave.plist" LICENSE README_RU.md DEBUG_0.1.4.md "$dist/"
-          cp -R "$bundle" LICENSES "$dist/"
+          cp "$deb" "$dist/"
+          cp "$tweaks/"{MyWave,MyWaveProbe}.{dylib,plist} "$dist/"
+          bundled="$prefix/Library/Application Support/MyWave.bundle/MyWave"
+          cmp MyWavePort/verified/mywave-core.js "$bundled/mywave-core.js"
+          cmp MyWavePort/verified/mywave.css "$bundled/mywave.css"
+          test -s "$bundled/react.production.min.js"
+          test -s "$bundled/react-dom.production.min.js"
+          cp -R "$prefix/Library/Application Support/MyWave.bundle" "$dist/"
+          cp README_RU.md "$dist/"
+          cp LICENSE "$dist/"
+          cp -R LICENSES "$dist/"
           cp MyWavePort/THIRD_PARTY_NOTICES.md "$dist/"
+          cp /tmp/mywave-load-commands.txt /tmp/mywave-dependencies.txt "$dist/"
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-iOS-0.1.4-Debug-rootful
+          name: MyWave-iOS-0.1.6-Native-Standalone-${{ matrix.scheme }}
           path: mywave-dist
           if-no-files-found: error
