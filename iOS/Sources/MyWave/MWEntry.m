@@ -28,12 +28,12 @@ static UIViewController *MWVisible(UIViewController *v) {
     if (v.presentedViewController && !v.presentedViewController.isBeingDismissed) return MWVisible(v.presentedViewController);
     if ([v isKindOfClass:UINavigationController.class]) { UIViewController *child=((UINavigationController *)v).visibleViewController; if (child && child!=v) return MWVisible(child); }
     if ([v isKindOfClass:UITabBarController.class]) { UIViewController *selected=((UITabBarController *)v).selectedViewController; if (selected) return MWVisible(selected); }
-    for (UIViewController *child in v.children.reverseObjectEnumerator) if (child.viewIfLoaded.window && !child.viewIfLoaded.hidden) return MWVisible(child);
+    for (UIViewController *child in v.childViewControllers.reverseObjectEnumerator) if (child.viewIfLoaded.window && !child.viewIfLoaded.hidden) return MWVisible(child);
     return v;
 }
 static UITabBarController *MWTabs(UIViewController *v) {
     if ([v isKindOfClass:UITabBarController.class]) { UITabBarController *tabs=(UITabBarController *)v; if (tabs.viewIfLoaded.window && !tabs.tabBar.hidden) return tabs; }
-    for (UIViewController *child in v.children) { UITabBarController *tabs=MWTabs(child); if (tabs) return tabs; } return nil;
+    for (UIViewController *child in v.childViewControllers) { UITabBarController *tabs=MWTabs(child); if (tabs) return tabs; } return nil;
 }
 static BOOL MWHint(NSArray<NSString *> *hints, NSArray<NSString *> *words) { for (NSString *hint in hints) for (NSString *word in words) if ([hint.lowercaseString containsString:word]) return YES; return NO; }
 @interface MWTabNavigation : UINavigationController @end
