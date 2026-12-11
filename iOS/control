@@ -1,6 +1,6 @@
 Package: com.mywave.ios
 Name: MyWave
-Version: 0.1.6
+Version: 0.1.9
 Architecture: iphoneos-arm
 Description: MyWave music discovery and visualization for Spotify iOS
 Maintainer: MyWave

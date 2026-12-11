@@ -4,6 +4,7 @@ NS_ASSUME_NONNULL_BEGIN
 @protocol MWSpotifyDriver <NSObject>
 - (nullable id)perform:(NSString *)operation arguments:(NSDictionary *)arguments error:(NSError * _Nullable * _Nullable)error;
 - (nullable NSDictionary *)queueSnapshot:(NSError * _Nullable * _Nullable)error; // next, prev: [{uri, uid, provider}]
+// BOOL indicates command accepted for dispatch, not confirmed by playback service.
 - (BOOL)enqueue:(NSArray<NSString *> *)uris error:(NSError * _Nullable * _Nullable)error;
 - (BOOL)removeEntries:(NSArray<NSDictionary *> *)entries error:(NSError * _Nullable * _Nullable)error;
 @end

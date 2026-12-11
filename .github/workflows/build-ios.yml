@@ -48,6 +48,8 @@ jobs:
           # Run the actual new Objective-C bridge against a mock host on macOS.
           xcrun --sdk macosx clang -fobjc-arc -fblocks -framework Foundation -I Sources/MyWave Sources/MyWave/MWBridge.m MyWavePort/tests/bridge.m -o /tmp/mywave-native-test
           /tmp/mywave-native-test
+          xcrun --sdk macosx clang -fobjc-arc -fblocks -framework Foundation -I Sources/MyWave Sources/MyWave/MWBridge.m Sources/MyWave/MWNativePlayer.m MyWavePort/tests/native_player.m -o /tmp/mywave-native-host-test
+          /tmp/mywave-native-host-test
           if [ "${{ matrix.scheme }}" = rootless ]; then
             make package FINALPACKAGE=1 THEOS_PACKAGE_SCHEME=rootless
             expected=iphoneos-arm64
@@ -62,7 +64,7 @@ jobs:
           deb="${debs[0]}"
           test "$(dpkg-deb -f "$deb" Package)" = com.mywave.ios
           test "$(dpkg-deb -f "$deb" Architecture)" = "$expected"
-          test "$(dpkg-deb -f "$deb" Version)" = 0.1.6
+          test "$(dpkg-deb -f "$deb" Version)" = 0.1.9
           dpkg-deb -c "$deb"
           staging=$(mktemp -d)
           dpkg-deb -x "$deb" "$staging"
@@ -93,6 +95,8 @@ jobs:
           bundled="$prefix/Library/Application Support/MyWave.bundle/MyWave"
           cmp MyWavePort/verified/mywave-core.js "$bundled/mywave-core.js"
           cmp MyWavePort/verified/mywave.css "$bundled/mywave.css"
+          test -s "$bundled/mywave-ios.js"
+          cmp "$assets/mywave-ios.js" "$bundled/mywave-ios.js"
           test -s "$bundled/react.production.min.js"
           test -s "$bundled/react-dom.production.min.js"
           cp -R "$prefix/Library/Application Support/MyWave.bundle" "$dist/"
@@ -103,6 +107,6 @@ jobs:
           cp /tmp/mywave-load-commands.txt /tmp/mywave-dependencies.txt "$dist/"
       - uses: actions/upload-artifact@v4
         with:
-          name: MyWave-iOS-0.1.6-Native-Standalone-${{ matrix.scheme }}
+          name: MyWave-iOS-0.1.9-Native-Queue-Bridge-${{ matrix.scheme }}
           path: mywave-dist
           if-no-files-found: error

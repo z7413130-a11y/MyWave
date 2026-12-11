@@ -3,9 +3,19 @@
  const fields=[['coverColors','Цвет под обложку','Cover colors'],['bass','Реакция на ритм','Rhythm animation'],['transitions','Плавные переходы','Transitions'],['showGenres','Жанры','Genres'],['showArtists','Исполнители','Artists'],['showStats','Статистика','Statistics'],['cardMotion','Анимация карточек','Card animation'],['performance','Режим производительности','Performance mode']];
  const el=(tag,txt)=>{const x=document.createElement(tag);if(txt)x.textContent=txt;return x;};
  let panel=null,timer=null;
+ const offlineKey='mywave:ios:offline-ui';
+ const offlineDefaults={coverColors:true,bass:true,transitions:true,showGenres:true,showArtists:true,showStats:true,cardMotion:true,performance:false,locale:'ru'};
+ const offlineRead=()=>{try{return {...offlineDefaults,...JSON.parse(localStorage.getItem(offlineKey)||'{}')};}catch(_){return {...offlineDefaults};}};
+ const offlineSettings=()=>{
+  const ui=offlineRead(); panel=el('section');panel.className='mw-ios-prefs';document.body.append(panel);
+  const close=el('button','Готово');close.onclick=()=>window.__mwIOSSettings();panel.append(close,el('h2','MyWave'),el('p','Локальные настройки предпросмотра. Плеер, рекомендации и настройки аккаунта пока недоступны.'));
+  const save=()=>{try{localStorage.setItem(offlineKey,JSON.stringify(ui));window.dispatchEvent(new Event('mywave-ui-changed726'));}catch(_){window.MyWaveIOS.notify('Не удалось сохранить настройки.');}};
+  for(const [k,ru,eng] of fields){const label=el('label',ui.locale==='en'?eng:ru),x=el('input');x.type='checkbox';x.checked=!!ui[k];x.onchange=()=>{ui[k]=x.checked;save();};label.append(x);panel.append(label);}
+  const label=el('label','Язык / Language'),select=el('select');for(const [v,t] of [['ru','Русский'],['en','English']]){const opt=el('option',t);opt.value=v;select.append(opt);}select.value=ui.locale;select.onchange=()=>{ui.locale=select.value;save();};label.append(select);panel.append(label);
+ };
  window.__mwIOSSettings=()=>{
   if(panel){clearInterval(timer);window.__mwNativePreferences?.cancel();panel.remove();panel=null;return;}
-  const api=window.__mwNativePreferences,s=api?.snapshot();if(!s?.ready){window.MyWaveIOS.notify('Нативный адаптер Spotify ещё не подключён.');return;}
+  const api=window.__mwNativePreferences,s=api?.snapshot();if(!s?.ready){offlineSettings();return;}
   const en=s.ui.locale==='en',tr=(a,b)=>en?b:a;const account=s.account;
   panel=el('section');panel.className='mw-ios-prefs';document.body.append(panel);
   const close=el('button',tr('Готово','Done'));close.onclick=()=>window.__mwIOSSettings();panel.append(close,el('h2','MyWave'));

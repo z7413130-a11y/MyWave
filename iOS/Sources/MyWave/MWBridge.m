@@ -48,7 +48,7 @@ static BOOL MWEntries(id entries) {
         }
         if (!validated.count) return NSNull.null;
         BOOL ok=add?[d enqueue:validated error:error]:[d removeEntries:validated error:error];
-        if (!ok) return MWFail(error,@"Host did not acknowledge queue operation"); return NSNull.null;
+        if (!ok) return MWFail(error,@"Host rejected queue operation dispatch"); return NSNull.null;
     }
     if ([op isEqualToString:@"play"] && !MWTrack(args[@"uri"])) return MWFail(error,@"Invalid track URI");
     if (![@[@"play",@"profile",@"seed",@"get",@"artwork",@"library",@"rootlist",@"liked",@"like",@"pause",@"resume",@"next",@"back"] containsObject:op]) return MWFail(error,@"Unsupported native operation");

@@ -3,7 +3,7 @@ INSTALL_TARGET_PROCESSES = Spotify
 ARCHS = arm64
 include $(THEOS)/makefiles/common.mk
 TWEAK_NAME = MyWave MyWaveProbe
-MyWave_FILES = Sources/MyWave/MWEntry.m Sources/MyWave/MWScreen.m Sources/MyWave/MWBridge.m
+MyWave_FILES = Sources/MyWave/MWEntry.m Sources/MyWave/MWScreen.m Sources/MyWave/MWBridge.m Sources/MyWave/MWNativePlayer.m
 MyWave_CFLAGS = -fobjc-arc
 MyWave_FRAMEWORKS = Foundation UIKit WebKit
 MyWaveProbe_FILES = Sources/MyWaveProbe/MyWaveProbe.m

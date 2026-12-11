@@ -29,7 +29,7 @@ NSURL *MWAssetFolder(void) {
 @implementation MWAssets
 - (void)webView:(WKWebView *)webView startURLSchemeTask:(id<WKURLSchemeTask>)task {
     NSURL *url=task.request.URL; NSString *file=url.lastPathComponent;
-    NSArray *allowed=@[@"index.html",@"mywave.css",@"ios.css",@"react.production.min.js",@"react-dom.production.min.js",@"artwork-cache.js",@"ios-transport.js",@"ios-adapter.js",@"mobile-gestures.js",@"mywave-core.js",@"ios-settings.js"];
+    NSArray *allowed=@[@"index.html",@"mywave.css",@"ios.css",@"react.production.min.js",@"react-dom.production.min.js",@"artwork-cache.js",@"ios-transport.js",@"ios-adapter.js",@"mobile-gestures.js",@"mywave-core.js",@"mywave-ios.js",@"ios-settings.js"];
     if (![url.scheme isEqual:@"mywave-local"] || ![url.host isEqual:@"app"] || ![url.path isEqual:[@"/" stringByAppendingString:file?:@""]] || ![allowed containsObject:file?:@""]) { [task didFailWithError:MWError(@"Invalid asset URL")]; return; }
     NSData *data=[NSData dataWithContentsOfURL:[self.folder URLByAppendingPathComponent:file]];
     if (!data) { [task didFailWithError:MWError(@"Asset not found")]; return; }
@@ -58,7 +58,7 @@ NSURL *MWAssetFolder(void) {
 @implementation MWScreen
 - (void)viewDidLoad {
     [super viewDidLoad]; self.title=@"Моя волна"; self.overrideUserInterfaceStyle=UIUserInterfaceStyleDark; self.view.backgroundColor=[UIColor colorWithWhite:0.07 alpha:1];
-    self.navigationItem.rightBarButtonItem=[[UIBarButtonItem alloc] initWithImage:[UIImage systemImageNamed:@"gearshape"] style:UIBarButtonItemStylePlain target:self action:@selector(settings)];
+    // Preferences are opened from the host settings row (and debug entry if unavailable).
     NSURLSessionConfiguration *cfg=NSURLSessionConfiguration.ephemeralSessionConfiguration; cfg.timeoutIntervalForRequest=12; cfg.timeoutIntervalForResource=20; cfg.HTTPShouldSetCookies=NO;
     self.session=[NSURLSession sessionWithConfiguration:cfg delegate:[MWNoRedirect new] delegateQueue:nil];
     [self loadPage];
@@ -103,6 +103,7 @@ NSURL *MWAssetFolder(void) {
     NSString *requestID=b[@"id"],*op=b[@"op"],*raw=b[@"raw"];
     if (![kind isEqual:@"rpc"] || ![requestID isKindOfClass:NSString.class] || [requestID rangeOfString:@"^[0-9]{1,15}$" options:NSRegularExpressionSearch].location==NSNotFound || ![op isKindOfClass:NSString.class] || ![raw isKindOfClass:NSString.class] || [raw lengthOfBytesUsingEncoding:NSUTF8StringEncoding]>=300000) return;
     id args=[NSJSONSerialization JSONObjectWithData:[raw dataUsingEncoding:NSUTF8StringEncoding] options:0 error:NULL]; if (![args isKindOfClass:NSDictionary.class]) return;
+    if ([op isEqual:@"identity"]) { [self reply:requestID generation:self.generation value:MWBridge.shared.identity error:nil status:0]; return; }
     if ([op isEqual:@"http"]) { [self http:args requestID:requestID generation:self.generation]; return; }
     NSError *error=nil; id result=[MWBridge.shared perform:op arguments:args error:&error]; [self reply:requestID generation:self.generation value:result error:result?nil:(error.localizedDescription?:@"Native driver unavailable") status:0];
 }

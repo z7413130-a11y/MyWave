@@ -23,7 +23,7 @@ static void MyWaveProbeSnapshot(unsigned delay) {
         NSString *directory = [NSHomeDirectory() stringByAppendingPathComponent:@"Library/Caches/MyWaveDiagnostics"];
         NSString *path = [directory stringByAppendingPathComponent:@"mywave-probe.txt"];
         NSString *report = [NSString stringWithFormat:
-            @"MyWave 0.1.6 independent probe\nTime: %@\nPID: %d\nBundle: %@\nSpotify: %@ (%@)\nSample: %u seconds\nMyWaveProbe.dylib: YES\nMyWave.dylib loaded: %@\nOrion loaded: %@\n",
+            @"MyWave 0.1.9 independent probe\nTime: %@\nPID: %d\nBundle: %@\nSpotify: %@ (%@)\nSample: %u seconds\nMyWaveProbe.dylib: YES\nMyWave.dylib loaded: %@\nOrion loaded: %@\n",
             [NSDate date], (int)getpid(), bundle.bundleIdentifier ?: @"?",
             [bundle objectForInfoDictionaryKey:@"CFBundleShortVersionString"] ?: @"?",
             [bundle objectForInfoDictionaryKey:@"CFBundleVersion"] ?: @"?", delay,
@@ -39,7 +39,7 @@ static void MyWaveProbeSnapshot(unsigned delay) {
 __attribute__((constructor)) static void MyWaveIndependentProbe(void) {
     @autoreleasepool {
         if (![NSBundle.mainBundle.bundleIdentifier isEqualToString:@"com.spotify.client"]) return;
-        os_log_error(OS_LOG_DEFAULT, "[MyWaveProbe] 0.1.6 constructor entered");
+        os_log_error(OS_LOG_DEFAULT, "[MyWaveProbe] 0.1.9 constructor entered");
         // Synchronous marker, then delayed snapshots once the loader has finished.
         MyWaveProbeSnapshot(0);
         for (NSNumber *seconds in @[@2, @8, @15]) {
